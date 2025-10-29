@@ -112,7 +112,7 @@ class Blurt {
         }
 
         Database::update('blurts', [
-            'is_pinned' => !$blurt['is_pinned']
+            'is_pinned' => $blurt['is_pinned'] ? 'f' : 't'
         ], 'id = :id', ['id' => $id]);
 
         return true;

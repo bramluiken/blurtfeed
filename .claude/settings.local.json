@@ -3,7 +3,9 @@
     "allow": [
       "Bash(curl:*)",
       "Bash(ssh:*)",
-      "Bash(time curl:*)"
+      "Bash(time curl:*)",
+      "Bash(php:*)",
+      "Bash(xargs:*)"
     ],
     "deny": [],
     "ask": []

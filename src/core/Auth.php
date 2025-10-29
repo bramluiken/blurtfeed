@@ -106,7 +106,7 @@ class Auth {
 
         Database::update(
             'users',
-            ['is_verified' => true, 'verification_token' => null],
+            ['is_verified' => 't', 'verification_token' => null],
             'id = :id',
             ['id' => $user['id']]
         );

@@ -19,7 +19,7 @@ class User {
         return Database::insert('users', [
             'name' => $name,
             'email' => $email,
-            'is_admin' => $isAdmin,
+            'is_admin' => $isAdmin ? 't' : 'f',
             'verification_token' => $verificationToken
         ]);
     }
@@ -57,13 +57,13 @@ class User {
     }
 
     public static function makeAdmin(int $userId): void {
-        Database::update('users', ['is_admin' => true], 'id = :id', ['id' => $userId]);
+        Database::update('users', ['is_admin' => 't'], 'id = :id', ['id' => $userId]);
     }
 
     public static function verifyUser(int $userId): void {
         Database::update(
             'users',
-            ['is_verified' => true, 'verification_token' => null],
+            ['is_verified' => 't', 'verification_token' => null],
             'id = :id',
             ['id' => $userId]
         );

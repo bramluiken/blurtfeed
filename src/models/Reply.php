@@ -11,7 +11,7 @@ class Reply {
             'content' => $content,
             'blurt_id' => $blurtId,
             'parent_reply_id' => $parentReplyId,
-            'is_private' => $isPrivate,
+            'is_private' => $isPrivate ? 't' : 'f',
             'media_urls' => '{' . implode(',', array_map(fn($url) => '"' . addslashes($url) . '"', $mediaUrls)) . '}'
         ]);
 
