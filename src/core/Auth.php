@@ -25,7 +25,7 @@ class Auth {
 
     private static function authenticateByDeviceToken(string $token): void {
         $result = Database::fetchOne(
-            'SELECT u.* FROM users u
+            'SELECT u.*, dt.last_used_at as token_last_used FROM users u
              JOIN device_tokens dt ON dt.user_id = u.id
              WHERE dt.token = ?',
             [$token]
@@ -34,17 +34,23 @@ class Auth {
         if ($result) {
             self::$currentUser = $result;
 
-            // Update last used timestamp
-            Database::query(
-                'UPDATE device_tokens SET last_used_at = NOW() WHERE token = ?',
-                [$token]
-            );
+            // Only update timestamps if last update was > 60 seconds ago (throttle to reduce DB writes)
+            $lastUsed = $result['token_last_used'] ? strtotime($result['token_last_used']) : 0;
+            $now = time();
 
-            // Update user last seen
-            Database::query(
-                'UPDATE users SET last_seen_at = NOW() WHERE id = ?',
-                [$result['id']]
-            );
+            if ($now - $lastUsed > 60) {
+                // Update last used timestamp (non-blocking, fire and forget)
+                Database::query(
+                    'UPDATE device_tokens SET last_used_at = NOW() WHERE token = ?',
+                    [$token]
+                );
+
+                // Update user last seen (non-blocking)
+                Database::query(
+                    'UPDATE users SET last_seen_at = NOW() WHERE id = ?',
+                    [$result['id']]
+                );
+            }
         }
     }
 

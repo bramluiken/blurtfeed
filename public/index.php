@@ -193,24 +193,46 @@ $router->post('/api/notifications/read-all', function() {
     BlurtFeed\Handlers\AuthHandler::markAllNotificationsRead();
 });
 
-// Server-Sent Events stream
+// Server-Sent Events stream - DISABLED
+// SSE blocks PHP workers for extended periods, causing 504 errors
+// The frontend automatically falls back to polling (see app.js line 323)
+/*
 $router->get('/stream', function() {
     header('Content-Type: text/event-stream');
     header('Cache-Control: no-cache');
     header('Connection: keep-alive');
+    header('X-Accel-Buffering: no'); // Disable nginx buffering
+
+    // Set timeout to prevent worker starvation - max 5 minutes
+    $startTime = time();
+    $maxDuration = 300; // 5 minutes
 
     // Keep connection alive and send updates
     // This is a simple implementation - in production you'd use a proper message queue
     while (true) {
+        // Check if we've exceeded max duration
+        if (time() - $startTime > $maxDuration) {
+            break;
+        }
+
+        // Check if client disconnected
+        if (connection_aborted()) {
+            break;
+        }
+
         // Send a ping every 30 seconds to keep connection alive
         echo "event: ping\n";
         echo "data: " . json_encode(['time' => time()]) . "\n\n";
-        ob_flush();
+
+        if (ob_get_level() > 0) {
+            ob_flush();
+        }
         flush();
 
         sleep(30);
     }
 });
+*/
 
 // Dispatch
 try {

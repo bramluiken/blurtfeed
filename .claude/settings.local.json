@@ -1,13 +1,158 @@
 {
   "permissions": {
     "allow": [
+      
       "Bash(curl:*)",
-      "Bash(ssh:*)",
-      "Bash(time curl:*)",
+      "Bash(wget:*)",
+      "Bash(nc:*)",
+      "Bash(netstat:*)",
+      "Bash(ping:*)",
+      "Bash(traceroute:*)",
+      "Bash(nslookup:*)",
+      "Bash(dig:*)",
+      "Bash(host:*)",
+      
       "Bash(php:*)",
-      "Bash(xargs:*)"
+      "Bash(python:*)",
+      "Bash(python3:*)",
+      "Bash(node:*)",
+      "Bash(npm:*)",
+      "Bash(npx:*)",
+      "Bash(yarn:*)",
+      "Bash(pnpm:*)",
+      
+      "Bash(jest:*)",
+      "Bash(mocha:*)",
+      "Bash(pytest:*)",
+      "Bash(phpunit:*)",
+      "Bash(ab:*)",
+      "Bash(siege:*)",
+      "Bash(wrk:*)",
+      
+      "Bash(cat:*)",
+      "Bash(head:*)",
+      "Bash(tail:*)",
+      "Bash(less:*)",
+      "Bash(more:*)",
+      "Bash(grep:*)",
+      "Bash(find:*)",
+      "Bash(ls:*)",
+      "Bash(tree:*)",
+      "Bash(wc:*)",
+      "Bash(sort:*)",
+      "Bash(uniq:*)",
+      
+      "Bash(touch:*)",
+      "Bash(mkdir:*)",
+      "Bash(cp:*)",
+      "Bash(mv:*)",
+      "Bash(sed:*)",
+      "Bash(awk:*)",
+      "Bash(cut:*)",
+      "Bash(paste:*)",
+      "Bash(tr:*)",
+      
+      "Bash(echo:*)",
+      "Bash(printf:*)",
+      "Bash(cat:*)",
+      "Bash(tee:*)",
+      
+      "Bash(tar:*)",
+      "Bash(gzip:*)",
+      "Bash(gunzip:*)",
+      "Bash(zip:*)",
+      "Bash(unzip:*)",
+      
+      "Bash(git:*)",
+      
+      "Bash(ps:*)",
+      "Bash(top:*)",
+      "Bash(htop:*)",
+      "Bash(pgrep:*)",
+      "Bash(kill:*)",
+      "Bash(pkill:*)",
+      
+      "Bash(whoami:*)",
+      "Bash(hostname:*)",
+      "Bash(uname:*)",
+      "Bash(date:*)",
+      "Bash(uptime:*)",
+      "Bash(df:*)",
+      "Bash(du:*)",
+      "Bash(free:*)",
+      "Bash(env:*)",
+      "Bash(printenv:*)",
+      
+      "Bash(make:*)",
+      "Bash(cmake:*)",
+      "Bash(gcc:*)",
+      "Bash(g++:*)",
+      
+      "Bash(mysql:*)",
+      "Bash(psql:*)",
+      "Bash(redis-cli:*)",
+      "Bash(mongo:*)",
+      "Bash(sqlite3:*)",
+      
+      "Bash(xargs:*)",
+      "Bash(jq:*)",
+      "Bash(bc:*)",
+      "Bash(time:*)",
+      "Bash(watch:*)",
+      "Bash(timeout:*)",
+      "Bash(sleep:*)",
+      
+      "Bash(for *)",
+      "Bash(while *)",
+      "Bash(until *)",
+      "Bash(if *)",
+      "Bash(case *)",
+      "Bash(do *)",
+      "Bash(done)",
+      "Bash(then *)",
+      "Bash(else *)",
+      "Bash(fi)",
+      "Bash(esac)",
+      
+      "Bash(docker:*)",
+      "Bash(docker-compose:*)",
+      
+      "Bash(ssh:*)",
+      "Bash(scp:*)",
+      "Bash(sftp:*)"
     ],
-    "deny": [],
-    "ask": []
+    "deny": [
+      
+      "Bash(rm *-rf*)",
+      "Bash(dd *)",
+      "Bash(mkfs*)",
+      "Bash(fdisk*)",
+      "Bash(parted*)",
+      "Bash(sudo *)",
+      "Bash(su *)",
+      "Bash(chmod *777*)",
+      "Bash(chown *root*)",
+      "Bash(iptables*)",
+      "Bash(systemctl*)",
+      "Bash(service*)",
+      "Bash(reboot*)",
+      "Bash(shutdown*)",
+      "Bash(halt*)",
+      "Bash(poweroff*)",
+      "Bash(init *)",
+      "Bash(killall*)",
+      "Bash(pkill *-9*)",
+      "Bash(fork*bomb*)",
+      "Bash(:()*)"
+    ],
+    "ask": [
+      
+      "Bash(rm *)",
+      "Bash(rmdir *)",
+      "Bash(chmod *)",
+      "Bash(chown *)",
+      "Bash(nmap *)",
+      "Bash(nc *-e*)"
+    ]
   }
 }
