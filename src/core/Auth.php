@@ -96,6 +96,29 @@ class Auth {
         return $token;
     }
 
+    public static function createAnonymousDeviceToken(): string {
+        $token = bin2hex(random_bytes(32));
+        $userAgent = $_SERVER['HTTP_USER_AGENT'] ?? 'Unknown';
+
+        // Create device token WITHOUT user_id (anonymous)
+        Database::query(
+            'INSERT INTO device_tokens (token, user_agent) VALUES (?, ?)',
+            [$token, $userAgent]
+        );
+
+        // Set cookie for 10 years
+        $expire = time() + (365 * 10 * 24 * 60 * 60);
+        setcookie('device_token', $token, [
+            'expires' => $expire,
+            'path' => '/',
+            'httponly' => true,
+            'secure' => isset($_SERVER['HTTPS']),
+            'samesite' => 'Lax'
+        ]);
+
+        return $token;
+    }
+
     public static function createVerificationToken(): string {
         return bin2hex(random_bytes(32));
     }

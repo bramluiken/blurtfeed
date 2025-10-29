@@ -237,11 +237,10 @@ class BlurtHandler {
         );
 
         if (!$limit) {
-            \BlurtFeed\Core\Database::insert('rate_limits', [
-                'key' => $key,
-                'count' => 1,
-                'reset_at' => date('Y-m-d H:i:s', time() + $windowSeconds)
-            ]);
+            \BlurtFeed\Core\Database::query(
+                'INSERT INTO rate_limits (key, count, reset_at) VALUES (?, ?, ?)',
+                [$key, 1, date('Y-m-d H:i:s', time() + $windowSeconds)]
+            );
             return true;
         }
 

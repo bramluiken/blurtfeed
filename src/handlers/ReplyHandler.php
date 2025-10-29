@@ -45,21 +45,25 @@ class ReplyHandler {
             $existingUser = User::findByEmail($email);
 
             if ($existingUser) {
+                // Email already exists - require verification
                 if ($existingUser['is_verified']) {
-                    // Send magic link
+                    // Send magic link for verified users
                     Auth::sendMagicLink($email);
                     Response::error('This email is verified. A login link has been sent to your email.');
                 } else {
-                    // Use existing unverified user
-                    $userId = $existingUser['id'];
+                    // Email exists but unverified - queue the post for after verification
+                    // Create anonymous device token (not linked to user yet)
+                    $deviceToken = Auth::createAnonymousDeviceToken();
+
+                    // Queue the post
+                    self::queuePendingPost($deviceToken, $email, $name, $content, $blurtId, $parentReplyId, $isPrivate);
 
                     // Resend verification email
                     $token = $existingUser['verification_token'];
                     $link = Auth::getBaseUrl() . '?verify=' . $token;
-                    Auth::sendEmail($email, 'Verify your email', "Click here to verify: $link");
+                    Auth::sendEmail($email, 'Verify your email', "Click here to verify and publish your post: $link");
 
-                    // Create device token
-                    Auth::createDeviceToken($userId);
+                    Response::success('Your post will be published after you verify your email. Check your inbox!');
                 }
             } else {
                 // Create new user
@@ -203,6 +207,13 @@ class ReplyHandler {
         return $uploadedFiles;
     }
 
+    private static function queuePendingPost(string $deviceToken, string $email, string $name, string $content, ?int $blurtId, ?int $parentReplyId, bool $isPrivate): void {
+        \BlurtFeed\Core\Database::query(
+            'INSERT INTO pending_posts (device_token, email, name, content, blurt_id, parent_reply_id, is_private) VALUES (?, ?, ?, ?, ?, ?, ?)',
+            [$deviceToken, $email, $name, $content, $blurtId, $parentReplyId, $isPrivate ? 't' : 'f']
+        );
+    }
+
     private static function checkRateLimit(string $action, int $userId, int $maxAttempts, int $windowSeconds): bool {
         $key = $action . '_' . $userId;
 
@@ -212,11 +223,10 @@ class ReplyHandler {
         );
 
         if (!$limit) {
-            \BlurtFeed\Core\Database::insert('rate_limits', [
-                'key' => $key,
-                'count' => 1,
-                'reset_at' => date('Y-m-d H:i:s', time() + $windowSeconds)
-            ]);
+            \BlurtFeed\Core\Database::query(
+                'INSERT INTO rate_limits (key, count, reset_at) VALUES (?, ?, ?)',
+                [$key, 1, date('Y-m-d H:i:s', time() + $windowSeconds)]
+            );
             return true;
         }
 
