@@ -4,6 +4,7 @@ namespace BlurtFeed\Handlers;
 
 use BlurtFeed\Core\Auth;
 use BlurtFeed\Core\Response;
+use BlurtFeed\Core\Security;
 use BlurtFeed\Models\Reply;
 use BlurtFeed\Models\User;
 
@@ -148,8 +149,6 @@ class ReplyHandler {
         }
 
         $uploadedFiles = [];
-        $allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-        $maxSize = 5 * 1024 * 1024; // 5MB
         $maxFiles = 4;
 
         $files = $_FILES['media'];
@@ -159,37 +158,24 @@ class ReplyHandler {
             Response::error('Maximum ' . $maxFiles . ' images allowed');
         }
 
-        // Create upload directory
-        $uploadDir = __DIR__ . '/../../public/uploads/' . date('Y/m');
-        if (!is_dir($uploadDir)) {
-            mkdir($uploadDir, 0755, true);
-        }
-
         for ($i = 0; $i < $fileCount; $i++) {
-            if ($files['error'][$i] !== UPLOAD_ERR_OK) {
-                continue;
+            // Reconstruct single file array for Security helper
+            $file = [
+                'name' => $files['name'][$i],
+                'type' => $files['type'][$i],
+                'tmp_name' => $files['tmp_name'][$i],
+                'error' => $files['error'][$i],
+                'size' => $files['size'][$i]
+            ];
+
+            // Use Security class for validation and AVIF conversion
+            $result = Security::validateAndConvertUpload($file);
+
+            if (!$result['valid']) {
+                Response::error($result['error']);
             }
 
-            $fileSize = $files['size'][$i];
-            $fileTmpPath = $files['tmp_name'][$i];
-            $fileType = mime_content_type($fileTmpPath);
-
-            if (!in_array($fileType, $allowedTypes)) {
-                Response::error('Invalid file type. Only JPEG, PNG, GIF, and WebP are allowed.');
-            }
-
-            if ($fileSize > $maxSize) {
-                Response::error('File size exceeds 5MB limit');
-            }
-
-            // Generate unique filename
-            $extension = pathinfo($files['name'][$i], PATHINFO_EXTENSION);
-            $filename = bin2hex(random_bytes(16)) . '.' . $extension;
-            $destination = $uploadDir . '/' . $filename;
-
-            if (move_uploaded_file($fileTmpPath, $destination)) {
-                $uploadedFiles[] = '/uploads/' . date('Y/m') . '/' . $filename;
-            }
+            $uploadedFiles[] = $result['url'];
         }
 
         return $uploadedFiles;

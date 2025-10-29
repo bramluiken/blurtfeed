@@ -3,6 +3,7 @@
 namespace BlurtFeed\Components;
 
 use BlurtFeed\Core\Database;
+use BlurtFeed\Core\Security;
 
 class Notification {
     public static function getUnreadCount(int $userId): int {
@@ -43,7 +44,7 @@ class Notification {
     }
 
     public static function render(array $notification): string {
-        $fromUser = htmlspecialchars($notification['from_user_name'] ?? 'Unknown');
+        $fromUser = Security::escapeHtml($notification['from_user_name'] ?? 'Unknown');
         $isRead = $notification['is_read'] ? 'read' : 'unread';
         $timestamp = self::formatTimestamp($notification['created_at']);
 

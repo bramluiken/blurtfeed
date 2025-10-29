@@ -64,9 +64,13 @@ class TestUtils {
         $name = $name ?? 'testuser_' . uniqid();
         $email = $name . '@test.example.com';
 
-        $userId = BlurtFeed\Models\User::create($name, $email, $isAdmin);
+        if ($isAdmin) {
+            $userId = BlurtFeed\Models\User::createAdmin($name, $email);
+        } else {
+            $userId = BlurtFeed\Models\User::create($name, $email);
+        }
 
-        if ($verified) {
+        if ($verified && !$isAdmin) { // Admin is auto-verified
             BlurtFeed\Models\User::verifyUser($userId);
         }
 

@@ -5,6 +5,7 @@ namespace BlurtFeed\Components;
 use BlurtFeed\Models\Blurt;
 use BlurtFeed\Models\Reply;
 use BlurtFeed\Core\Auth;
+use BlurtFeed\Core\Security;
 
 class Feed {
     public static function render(array $blurts, array $options = []): string {
@@ -110,7 +111,7 @@ class Feed {
         );
 
         $html = '<div class="hashtag-feed">';
-        $html .= '<h2>#' . htmlspecialchars($hashtag) . '</h2>';
+        $html .= '<h2>#' . Security::escapeHtml($hashtag) . '</h2>';
 
         foreach ($posts as $post) {
             $type = $post['post_type'];

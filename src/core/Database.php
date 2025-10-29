@@ -57,6 +57,11 @@ class Database {
     }
 
     public static function insert(string $table, array $data): int {
+        // Validate table name against whitelist
+        if (!Security::validateTableName($table)) {
+            throw new \InvalidArgumentException("Invalid table name: $table");
+        }
+
         $columns = array_keys($data);
         $placeholders = array_map(fn($col) => ":$col", $columns);
 
@@ -72,6 +77,11 @@ class Database {
     }
 
     public static function update(string $table, array $data, string $where, array $whereParams = []): int {
+        // Validate table name against whitelist
+        if (!Security::validateTableName($table)) {
+            throw new \InvalidArgumentException("Invalid table name: $table");
+        }
+
         $sets = array_map(fn($col) => "$col = :$col", array_keys($data));
 
         $sql = sprintf(
@@ -86,6 +96,11 @@ class Database {
     }
 
     public static function delete(string $table, string $where, array $whereParams = []): int {
+        // Validate table name against whitelist
+        if (!Security::validateTableName($table)) {
+            throw new \InvalidArgumentException("Invalid table name: $table");
+        }
+
         $sql = sprintf('DELETE FROM %s WHERE %s', $table, $where);
         $stmt = self::query($sql, $whereParams);
         return $stmt->rowCount();

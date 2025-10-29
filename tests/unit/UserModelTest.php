@@ -96,7 +96,7 @@ class UserModelTest {
     private static function testFindOperations(): array {
         try {
             $email = 'findtest_' . uniqid() . '@test.com';
-            $userId = User::create('findtest', $email, false);
+            $userId = User::create('findtest', $email);
 
             $userById = User::findById($userId);
             $userByEmail = User::findByEmail($email);

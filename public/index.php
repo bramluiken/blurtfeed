@@ -38,6 +38,9 @@ $config = require __DIR__ . '/../config.php';
 // Initialize database
 BlurtFeed\Core\Database::connect($config['database']);
 
+// Set security headers
+BlurtFeed\Core\Security::setSecurityHeaders();
+
 // Initialize auth
 BlurtFeed\Core\Auth::init();
 
@@ -142,8 +145,8 @@ $router->get('/profile', function() {
     $deviceTokens = BlurtFeed\Models\User::getDeviceTokens($user['id']);
 
     $html = '<div class="profile-page">';
-    $html .= '<h2>' . htmlspecialchars($user['name']) . '</h2>';
-    $html .= '<p>Email: ' . htmlspecialchars($user['email']) . '</p>';
+    $html .= '<h2>' . BlurtFeed\Core\Security::escapeHtml($user['name']) . '</h2>';
+    $html .= '<p>Email: ' . BlurtFeed\Core\Security::escapeHtml($user['email']) . '</p>';
     $html .= '<p>Status: ' . ($user['is_verified'] ? 'Verified' : 'Unverified') . '</p>';
 
     if ($user['is_admin']) {
@@ -181,7 +184,7 @@ $router->get('/admin', function() {
     $html .= '<p>Send a verification link to access your account from another device.</p>';
     $html .= '<form id="admin-email-form">';
     $html .= '<input type="hidden" name="csrf_token" value="' . BlurtFeed\Core\Auth::getCsrfToken() . '">';
-    $html .= '<input type="email" name="email" value="' . htmlspecialchars($user['email']) . '" readonly>';
+    $html .= '<input type="email" name="email" value="' . BlurtFeed\Core\Security::escapeAttribute($user['email']) . '" readonly>';
     $html .= '<button type="submit">Send Verification Link</button>';
     $html .= '</form>';
     $html .= '</div>';

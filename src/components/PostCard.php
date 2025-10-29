@@ -3,6 +3,7 @@
 namespace BlurtFeed\Components;
 
 use BlurtFeed\Core\Auth;
+use BlurtFeed\Core\Security;
 use BlurtFeed\Models\Reply;
 use BlurtFeed\Models\Reaction;
 
@@ -51,7 +52,7 @@ class PostCard {
             }
         }
         $heartClass = $hasReacted ? 'reacted' : '';
-        $reactionHtml = '<span class="reaction-count ' . $heartClass . '" data-id="' . $post['id'] . '" data-type="' . $type . '">❤️ ' . $reactionCount . '</span>';
+        $reactionHtml = '<span class="reaction-count ' . $heartClass . '" data-id="' . Security::escapeAttribute($post['id']) . '" data-type="' . Security::escapeAttribute($type) . '">❤️ ' . $reactionCount . '</span>';
 
         // Actions
         $actionsHtml = '';
@@ -65,34 +66,36 @@ class PostCard {
                 }
             }
 
-            $editButton = $canEdit ? '<button class="btn-edit" data-id="' . $post['id'] . '" data-type="' . $type . '">Edit</button>' : '';
-            $deleteButton = (Auth::isAdmin() || ($userId && $post['user_id'] == $userId)) ? '<button class="btn-delete" data-id="' . $post['id'] . '" data-type="' . $type . '">Delete</button>' : '';
+            $editButton = $canEdit ? '<button class="btn-edit" data-id="' . Security::escapeAttribute($post['id']) . '" data-type="' . Security::escapeAttribute($type) . '">Edit</button>' : '';
+            $deleteButton = (Auth::isAdmin() || ($userId && $post['user_id'] == $userId)) ? '<button class="btn-delete" data-id="' . Security::escapeAttribute($post['id']) . '" data-type="' . Security::escapeAttribute($type) . '">Delete</button>' : '';
 
             // Reply button shows count
             $replyButton = '';
             if ($type === 'blurt') {
                 $replyCount = $post['reply_count'] ?? 0;
                 $replyText = $replyCount === 1 ? '1 reply' : $replyCount . ' replies';
-                $replyButton = '<button class="btn-reply" data-id="' . $post['id'] . '">' . $replyText . '</button>';
+                $replyButton = '<button class="btn-reply" data-id="' . Security::escapeAttribute($post['id']) . '">' . $replyText . '</button>';
             }
 
             $pinButton = '';
 
             if (Auth::isAdmin() && $type === 'blurt') {
                 $pinLabel = ($post['is_pinned'] ?? false) ? 'Unpin' : 'Pin';
-                $pinButton = '<button class="btn-pin" data-id="' . $post['id'] . '">' . $pinLabel . '</button>';
+                $pinButton = '<button class="btn-pin" data-id="' . Security::escapeAttribute($post['id']) . '">' . $pinLabel . '</button>';
             }
 
             $actionsHtml = '<div class="post-actions">' . $reactionHtml . $replyButton . $editButton . $deleteButton . $pinButton . '</div>';
         }
 
-        $postId = $type . '-' . $post['id'];
+        $postId = Security::escapeAttribute($type . '-' . $post['id']);
+        $postIdData = Security::escapeAttribute($post['id']);
+        $authorName = Security::escapeHtml($post['author_name']);
 
         return <<<HTML
-<article class="post-card post-card--{$type}" id="{$postId}" data-id="{$post['id']}">
+<article class="post-card post-card--{$type}" id="{$postId}" data-id="{$postIdData}">
     <div class="post-card__header">
         <div class="post-card__meta">
-            <span class="author-name">{$post['author_name']}</span>
+            <span class="author-name">{$authorName}</span>
             {$verifiedBadge}
             {$adminBadge}
             <span class="timestamp">{$timestamp}{$editedLabel}</span>
@@ -109,7 +112,7 @@ HTML;
 
     private static function formatContent(string $content): string {
         // Escape HTML first
-        $content = htmlspecialchars($content, ENT_QUOTES, 'UTF-8');
+        $content = Security::escapeHtml($content);
 
         // Convert markdown-style formatting
         // Bold

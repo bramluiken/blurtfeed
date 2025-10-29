@@ -55,13 +55,17 @@ class Response {
         $user = Auth::user();
         $csrfToken = Auth::getCsrfToken();
 
+        // Escape title for safe output in HTML
+        $titleEscaped = Security::escapeHtml($title);
+        $csrfTokenEscaped = Security::escapeAttribute($csrfToken);
+
         $html = <<<HTML
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>$title - BlurtFeed</title>
+    <title>{$titleEscaped} - BlurtFeed</title>
     <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -73,8 +77,8 @@ class Response {
 HTML;
 
         if ($user) {
-            $userName = htmlspecialchars($user['name']);
-            $unreadCount = $data['unread_notifications'] ?? 0;
+            $userName = Security::escapeHtml($user['name']);
+            $unreadCount = (int)($data['unread_notifications'] ?? 0);
             $badge = $unreadCount > 0 ? "<span class=\"badge\">$unreadCount</span>" : '';
 
             $html .= <<<HTML
@@ -96,7 +100,7 @@ HTML;
     <main class="container">
         $body
     </main>
-    <input type="hidden" id="csrf-token" value="$csrfToken">
+    <input type="hidden" id="csrf-token" value="{$csrfTokenEscaped}">
     <script src="/app.js"></script>
 </body>
 </html>

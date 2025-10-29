@@ -13,13 +13,25 @@ class User {
         return Database::fetchOne('SELECT * FROM users WHERE id = ?', [$id]);
     }
 
-    public static function create(string $name, string $email, bool $isAdmin = false): int {
+    public static function create(string $name, string $email): int {
         $verificationToken = bin2hex(random_bytes(32));
 
         return Database::insert('users', [
             'name' => $name,
             'email' => $email,
-            'is_admin' => $isAdmin ? 't' : 'f',
+            'is_admin' => 'f',
+            'verification_token' => $verificationToken
+        ]);
+    }
+
+    public static function createAdmin(string $name, string $email): int {
+        $verificationToken = bin2hex(random_bytes(32));
+
+        return Database::insert('users', [
+            'name' => $name,
+            'email' => $email,
+            'is_admin' => 't',
+            'is_verified' => 't', // Auto-verify admin
             'verification_token' => $verificationToken
         ]);
     }

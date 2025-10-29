@@ -4,6 +4,7 @@ namespace BlurtFeed\Handlers;
 
 use BlurtFeed\Core\Auth;
 use BlurtFeed\Core\Response;
+use BlurtFeed\Core\Security;
 use BlurtFeed\Models\Blurt;
 
 class BlurtHandler {
@@ -117,8 +118,6 @@ class BlurtHandler {
         }
 
         $uploadedFiles = [];
-        $allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'image/webp'];
-        $maxSize = 5 * 1024 * 1024; // 5MB
         $maxFiles = 4;
 
         $files = $_FILES['media'];
@@ -128,104 +127,27 @@ class BlurtHandler {
             Response::error('Maximum ' . $maxFiles . ' images allowed');
         }
 
-        // Create upload directory
-        $uploadDir = __DIR__ . '/../../public/uploads/' . date('Y/m');
-        if (!is_dir($uploadDir)) {
-            mkdir($uploadDir, 0755, true);
-        }
-
         for ($i = 0; $i < $fileCount; $i++) {
-            if ($files['error'][$i] !== UPLOAD_ERR_OK) {
-                continue;
+            // Reconstruct single file array for Security helper
+            $file = [
+                'name' => $files['name'][$i],
+                'type' => $files['type'][$i],
+                'tmp_name' => $files['tmp_name'][$i],
+                'error' => $files['error'][$i],
+                'size' => $files['size'][$i]
+            ];
+
+            // Use Security class for validation and AVIF conversion
+            $result = Security::validateAndConvertUpload($file);
+
+            if (!$result['valid']) {
+                Response::error($result['error']);
             }
 
-            $fileSize = $files['size'][$i];
-            $fileTmpPath = $files['tmp_name'][$i];
-            $fileType = mime_content_type($fileTmpPath);
-
-            if (!in_array($fileType, $allowedTypes)) {
-                Response::error('Invalid file type. Only JPEG, PNG, GIF, and WebP are allowed.');
-            }
-
-            if ($fileSize > $maxSize) {
-                Response::error('File size exceeds 5MB limit');
-            }
-
-            // Generate unique filename
-            $extension = pathinfo($files['name'][$i], PATHINFO_EXTENSION);
-            $filename = bin2hex(random_bytes(16)) . '.' . $extension;
-            $destination = $uploadDir . '/' . $filename;
-
-            // Move and process image
-            if (move_uploaded_file($fileTmpPath, $destination)) {
-                // Resize if needed
-                self::resizeImage($destination, 2000);
-
-                // Generate thumbnail
-                self::generateThumbnail($destination);
-
-                $uploadedFiles[] = '/uploads/' . date('Y/m') . '/' . $filename;
-            }
+            $uploadedFiles[] = $result['url'];
         }
 
         return $uploadedFiles;
-    }
-
-    private static function resizeImage(string $path, int $maxWidth): void {
-        $info = getimagesize($path);
-        if (!$info) {
-            return;
-        }
-
-        list($width, $height) = $info;
-
-        if ($width <= $maxWidth) {
-            return;
-        }
-
-        $ratio = $maxWidth / $width;
-        $newWidth = $maxWidth;
-        $newHeight = (int) ($height * $ratio);
-
-        $src = match($info['mime']) {
-            'image/jpeg' => imagecreatefromjpeg($path),
-            'image/png' => imagecreatefrompng($path),
-            'image/gif' => imagecreatefromgif($path),
-            'image/webp' => imagecreatefromwebp($path),
-            default => null
-        };
-
-        if (!$src) {
-            return;
-        }
-
-        $dst = imagecreatetruecolor($newWidth, $newHeight);
-
-        // Preserve transparency for PNG and GIF
-        if ($info['mime'] === 'image/png' || $info['mime'] === 'image/gif') {
-            imagealphablending($dst, false);
-            imagesavealpha($dst, true);
-        }
-
-        imagecopyresampled($dst, $src, 0, 0, 0, 0, $newWidth, $newHeight, $width, $height);
-
-        match($info['mime']) {
-            'image/jpeg' => imagejpeg($dst, $path, 85),
-            'image/png' => imagepng($dst, $path, 8),
-            'image/gif' => imagegif($dst, $path),
-            'image/webp' => imagewebp($dst, $path, 85),
-            default => null
-        };
-
-        imagedestroy($src);
-        imagedestroy($dst);
-    }
-
-    private static function generateThumbnail(string $path): void {
-        // Simple thumbnail generation - could be expanded
-        $thumbPath = str_replace('.', '_thumb.', $path);
-        copy($path, $thumbPath);
-        self::resizeImage($thumbPath, 600);
     }
 
     private static function checkRateLimit(string $action, int $userId, int $maxAttempts, int $windowSeconds): bool {
