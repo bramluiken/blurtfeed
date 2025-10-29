@@ -2,6 +2,8 @@
 
 namespace BlurtFeed\Core;
 
+use function BlurtFeed\Core\__;
+
 class Response {
     public static function json(mixed $data, int $statusCode = 200): void {
         http_response_code($statusCode);
@@ -59,21 +61,27 @@ class Response {
         $titleEscaped = Security::escapeHtml($title);
         $csrfTokenEscaped = Security::escapeAttribute($csrfToken);
 
+        // Get translations
+        $siteName = __('page.site_name');
+        $siteTitle = __('ui.site_title');
+        $feedText = __('nav.feed');
+        $heartEmoji = __('emoji.heart');
+
         $html = <<<HTML
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{$titleEscaped} - BlurtFeed</title>
+    <title>{$titleEscaped} - {$siteName}</title>
     <link rel="stylesheet" href="/style.css">
 </head>
 <body>
     <header class="site-header">
         <div class="container">
-            <h1 class="site-title"><a href="/">BlurtFeed</a></h1>
+            <h1 class="site-title"><a href="/">{$siteTitle}</a></h1>
             <nav class="site-nav">
-                <a href="/">Feed</a>
+                <a href="/">{$feedText}</a>
 HTML;
 
         if ($user) {
@@ -81,16 +89,21 @@ HTML;
             $unreadCount = (int)($data['unread_notifications'] ?? 0);
             $badge = $unreadCount > 0 ? "<span class=\"badge\">$unreadCount</span>" : '';
 
+            $notificationsText = __('nav.notifications');
+            $profileText = __('nav.profile');
+
             $html .= <<<HTML
-                <a href="/notifications">Notifications $badge</a>
+                <a href="/notifications">$notificationsText $badge</a>
                 <a href="/profile">$userName</a>
 HTML;
 
             if ($user['is_admin']) {
-                $html .= '<a href="/admin">Admin</a>';
+                $adminText = __('nav.admin');
+                $html .= "<a href=\"/admin\">$adminText</a>";
             }
 
-            $html .= '<a href="/logout">Logout</a>';
+            $logoutText = __('nav.logout');
+            $html .= "<a href=\"/logout\">$logoutText</a>";
         }
 
         $html .= <<<HTML
@@ -101,6 +114,13 @@ HTML;
         $body
     </main>
     <input type="hidden" id="csrf-token" value="{$csrfTokenEscaped}">
+    <script>
+        window.BlurtFeed = {
+            emoji: {
+                heart: '{$heartEmoji}'
+            }
+        };
+    </script>
     <script src="/app.js"></script>
 </body>
 </html>

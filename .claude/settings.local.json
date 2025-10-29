@@ -4,7 +4,8 @@
       "Bash(ssh root@bramluiken.nl:*)",
       "Bash(scp:*)",
       "Bash(php -l:*)",
-      "Bash(php -r:*)"
+      "Bash(php -r:*)",
+      "Bash(php test_lang.php:*)"
     ],
     "deny": [],
     "ask": []

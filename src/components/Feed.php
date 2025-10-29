@@ -6,6 +6,7 @@ use BlurtFeed\Models\Blurt;
 use BlurtFeed\Models\Reply;
 use BlurtFeed\Core\Auth;
 use BlurtFeed\Core\Security;
+use function BlurtFeed\Core\__;
 
 class Feed {
     public static function render(array $blurts, array $options = []): string {
@@ -17,11 +18,11 @@ class Feed {
         // Show compose form for admins
         if ($showComposeForm && Auth::isAdmin()) {
             $html .= '<div class="compose-section">';
-            $html .= '<h2>New Blurt</h2>';
+            $html .= '<h2>' . __('ui.new_blurt') . '</h2>';
             $html .= ComposeForm::render([
                 'action' => '/api/blurt/create',
-                'placeholder' => "What's on your mind?",
-                'submit_label' => 'Post Blurt',
+                'placeholder' => __('ui.placeholder_blurt'),
+                'submit_label' => __('ui.post_blurt'),
                 'show_identity_fields' => false,
                 'max_length' => 5000
             ]);
@@ -54,7 +55,8 @@ class Feed {
 
                     if ($blurt['reply_count'] > 3) {
                         $remaining = $blurt['reply_count'] - 3;
-                        $html .= '<button class="btn-show-more" data-blurt-id="' . $blurt['id'] . '">Show ' . $remaining . ' more replies</button>';
+                        $showMoreText = __('ui.show_more_replies', ['count' => $remaining]);
+                        $html .= '<button class="btn-show-more" data-blurt-id="' . $blurt['id'] . '">' . $showMoreText . '</button>';
                     }
 
                     $html .= '</div>';
@@ -64,8 +66,8 @@ class Feed {
                 $html .= '<div class="reply-form-card">';
                 $html .= ComposeForm::render([
                     'action' => '/api/reply/create',
-                    'placeholder' => 'Write a reply...',
-                    'submit_label' => 'Reply',
+                    'placeholder' => __('ui.placeholder_reply'),
+                    'submit_label' => __('ui.reply'),
                     'show_identity_fields' => !Auth::isAuthenticated(),
                     'max_length' => 2000,
                     'blurt_id' => $blurt['id']
@@ -111,7 +113,7 @@ class Feed {
         );
 
         $html = '<div class="hashtag-feed">';
-        $html .= '<h2>#' . Security::escapeHtml($hashtag) . '</h2>';
+        $html .= '<h2>' . __('hashtag.title_prefix') . Security::escapeHtml($hashtag) . '</h2>';
 
         foreach ($posts as $post) {
             $type = $post['post_type'];

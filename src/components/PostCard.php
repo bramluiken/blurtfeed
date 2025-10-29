@@ -6,6 +6,7 @@ use BlurtFeed\Core\Auth;
 use BlurtFeed\Core\Security;
 use BlurtFeed\Models\Reply;
 use BlurtFeed\Models\Reaction;
+use function BlurtFeed\Core\__;
 
 class PostCard {
     public static function render(array $post, array $options = []): string {
@@ -22,11 +23,11 @@ class PostCard {
 
         // Format timestamp
         $timestamp = self::formatTimestamp($post['created_at']);
-        $editedLabel = $post['edited_at'] ? ' <span class="edited-label">(edited)</span>' : '';
+        $editedLabel = $post['edited_at'] ? ' <span class="edited-label">' . __('ui.badge_edited') . '</span>' : '';
 
         // Author badge
-        $verifiedBadge = $post['author_verified'] ? '<span class="badge badge-verified">Verified</span>' : '<span class="badge badge-unverified">Unverified</span>';
-        $adminBadge = ($post['author_admin'] ?? false) ? '<span class="badge badge-admin">Admin</span>' : '';
+        $verifiedBadge = $post['author_verified'] ? '<span class="badge badge-verified">' . __('ui.badge_verified') . '</span>' : '<span class="badge badge-unverified">' . __('ui.badge_unverified') . '</span>';
+        $adminBadge = ($post['author_admin'] ?? false) ? '<span class="badge badge-admin">' . __('ui.badge_admin') . '</span>' : '';
 
         // Media
         $mediaHtml = '';
@@ -52,7 +53,8 @@ class PostCard {
             }
         }
         $heartClass = $hasReacted ? 'reacted' : '';
-        $reactionHtml = '<span class="reaction-count ' . $heartClass . '" data-id="' . Security::escapeAttribute($post['id']) . '" data-type="' . Security::escapeAttribute($type) . '">❤️ ' . $reactionCount . '</span>';
+        $heartEmoji = __('emoji.heart');
+        $reactionHtml = '<span class="reaction-count ' . $heartClass . '" data-id="' . Security::escapeAttribute($post['id']) . '" data-type="' . Security::escapeAttribute($type) . '">' . $heartEmoji . ' ' . $reactionCount . '</span>';
 
         // Actions
         $actionsHtml = '';
@@ -66,21 +68,21 @@ class PostCard {
                 }
             }
 
-            $editButton = $canEdit ? '<button class="btn-edit" data-id="' . Security::escapeAttribute($post['id']) . '" data-type="' . Security::escapeAttribute($type) . '">Edit</button>' : '';
-            $deleteButton = (Auth::isAdmin() || ($userId && $post['user_id'] == $userId)) ? '<button class="btn-delete" data-id="' . Security::escapeAttribute($post['id']) . '" data-type="' . Security::escapeAttribute($type) . '">Delete</button>' : '';
+            $editButton = $canEdit ? '<button class="btn-edit" data-id="' . Security::escapeAttribute($post['id']) . '" data-type="' . Security::escapeAttribute($type) . '">' . __('ui.edit') . '</button>' : '';
+            $deleteButton = (Auth::isAdmin() || ($userId && $post['user_id'] == $userId)) ? '<button class="btn-delete" data-id="' . Security::escapeAttribute($post['id']) . '" data-type="' . Security::escapeAttribute($type) . '">' . __('ui.delete') . '</button>' : '';
 
             // Reply button shows count
             $replyButton = '';
             if ($type === 'blurt') {
                 $replyCount = $post['reply_count'] ?? 0;
-                $replyText = $replyCount === 1 ? '1 reply' : $replyCount . ' replies';
+                $replyText = $replyCount === 1 ? __('ui.reply_single') : __('ui.reply_plural', ['count' => $replyCount]);
                 $replyButton = '<button class="btn-reply" data-id="' . Security::escapeAttribute($post['id']) . '">' . $replyText . '</button>';
             }
 
             $pinButton = '';
 
             if (Auth::isAdmin() && $type === 'blurt') {
-                $pinLabel = ($post['is_pinned'] ?? false) ? 'Unpin' : 'Pin';
+                $pinLabel = ($post['is_pinned'] ?? false) ? __('ui.unpin') : __('ui.pin');
                 $pinButton = '<button class="btn-pin" data-id="' . Security::escapeAttribute($post['id']) . '">' . $pinLabel . '</button>';
             }
 
@@ -196,16 +198,16 @@ HTML;
         $diff = time() - $time;
 
         if ($diff < 60) {
-            return 'just now';
+            return __('time.just_now');
         } elseif ($diff < 3600) {
             $mins = floor($diff / 60);
-            return $mins . ' minute' . ($mins > 1 ? 's' : '') . ' ago';
+            return $mins === 1 ? __('time.minute_ago', ['count' => $mins]) : __('time.minutes_ago', ['count' => $mins]);
         } elseif ($diff < 86400) {
             $hours = floor($diff / 3600);
-            return $hours . ' hour' . ($hours > 1 ? 's' : '') . ' ago';
+            return $hours === 1 ? __('time.hour_ago', ['count' => $hours]) : __('time.hours_ago', ['count' => $hours]);
         } elseif ($diff < 604800) {
             $days = floor($diff / 86400);
-            return $days . ' day' . ($days > 1 ? 's' : '') . ' ago';
+            return $days === 1 ? __('time.day_ago', ['count' => $days]) : __('time.days_ago', ['count' => $days]);
         } else {
             return date('M j, Y', $time);
         }

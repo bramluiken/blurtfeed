@@ -128,7 +128,8 @@
                         const countMatch = e.target.textContent.match(/\d+/);
                         const currentCount = countMatch ? parseInt(countMatch[0]) : 0;
                         const newCount = result.data.reacted ? currentCount + 1 : currentCount - 1;
-                        e.target.textContent = '❤️ ' + newCount;
+                        const heartEmoji = window.BlurtFeed?.emoji?.heart || '❤️';
+                        e.target.textContent = heartEmoji + ' ' + newCount;
                     } else {
                         console.error('Reaction error:', result.error || 'Failed to react');
                     }

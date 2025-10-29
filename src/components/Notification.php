@@ -4,6 +4,7 @@ namespace BlurtFeed\Components;
 
 use BlurtFeed\Core\Database;
 use BlurtFeed\Core\Security;
+use function BlurtFeed\Core\__;
 
 class Notification {
     public static function getUnreadCount(int $userId): int {
@@ -44,12 +45,13 @@ class Notification {
     }
 
     public static function render(array $notification): string {
-        $fromUser = Security::escapeHtml($notification['from_user_name'] ?? 'Unknown');
+        $fromUser = Security::escapeHtml($notification['from_user_name'] ?? __('notification.unknown_user'));
         $isRead = $notification['is_read'] ? 'read' : 'unread';
         $timestamp = self::formatTimestamp($notification['created_at']);
 
         $message = self::formatNotificationMessage($notification);
         $link = self::getNotificationLink($notification);
+        $viewText = __('ui.view');
 
         $avatar = $notification['from_user_avatar'] ?? '/uploads/default-avatar.png';
 
@@ -62,7 +64,7 @@ class Notification {
         </div>
         <div class="notification-time">{$timestamp}</div>
     </div>
-    <a href="{$link}" class="notification-link">View</a>
+    <a href="{$link}" class="notification-link">{$viewText}</a>
 </div>
 HTML;
     }
@@ -70,15 +72,15 @@ HTML;
     private static function formatNotificationMessage(array $notification): string {
         switch ($notification['type']) {
             case 'reply':
-                return 'replied to your post';
+                return __('notification.type_reply');
             case 'mention':
-                return 'mentioned you';
+                return __('notification.type_mention');
             case 'reaction':
-                return 'reacted to your post';
+                return __('notification.type_reaction');
             case 'private_message':
-                return 'sent you a private message';
+                return __('notification.type_message');
             default:
-                return 'interacted with your content';
+                return __('notification.type_generic');
         }
     }
 
@@ -95,16 +97,16 @@ HTML;
         $diff = time() - $time;
 
         if ($diff < 60) {
-            return 'just now';
+            return __('time.just_now');
         } elseif ($diff < 3600) {
             $mins = floor($diff / 60);
-            return $mins . ' minute' . ($mins > 1 ? 's' : '') . ' ago';
+            return $mins === 1 ? __('time.minute_ago', ['count' => $mins]) : __('time.minutes_ago', ['count' => $mins]);
         } elseif ($diff < 86400) {
             $hours = floor($diff / 3600);
-            return $hours . ' hour' . ($hours > 1 ? 's' : '') . ' ago';
+            return $hours === 1 ? __('time.hour_ago', ['count' => $hours]) : __('time.hours_ago', ['count' => $hours]);
         } elseif ($diff < 604800) {
             $days = floor($diff / 86400);
-            return $days . ' day' . ($days > 1 ? 's' : '') . ' ago';
+            return $days === 1 ? __('time.day_ago', ['count' => $days]) : __('time.days_ago', ['count' => $days]);
         } else {
             return date('M j, Y', $time);
         }

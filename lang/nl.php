@@ -1,0 +1,133 @@
+<?php
+
+/**
+ * Nederlandse taalbestand voor BlurtFeed
+ *
+ * Alle UI teksten en emoji's kunnen hier aangepast worden.
+ * Gebruik dubbele aanhalingstekens voor emoji's zodat ze correct worden weergegeven.
+ */
+
+return [
+    // ========================================
+    // EMOJI'S
+    // ========================================
+    'emoji' => [
+        'heart' => '❤️',
+        // Voeg hier meer emoji's toe indien nodig
+    ],
+
+    // ========================================
+    // NAVIGATIE
+    // ========================================
+    'nav' => [
+        'feed' => 'Feed',
+        'notifications' => 'Meldingen',
+        'profile' => 'Profiel',
+        'admin' => 'Beheer',
+        'logout' => 'Uitloggen',
+    ],
+
+    // ========================================
+    // PAGINA TITELS
+    // ========================================
+    'page' => [
+        'feed' => 'Feed',
+        'blurt' => 'Blurt',
+        'notifications' => 'Meldingen',
+        'profile' => 'Profiel',
+        'admin' => 'Beheer',
+        'site_name' => 'BlurtFeed',
+    ],
+
+    // ========================================
+    // ALGEMENE UI ELEMENTEN
+    // ========================================
+    'ui' => [
+        // Site header
+        'site_title' => 'BlurtFeed',
+
+        // Knoppen
+        'edit' => 'Bewerken',
+        'delete' => 'Verwijderen',
+        'save' => 'Opslaan',
+        'cancel' => 'Annuleren',
+        'pin' => 'Vastpinnen',
+        'unpin' => 'Losmaken',
+        'reply' => 'Reageren',
+        'post' => 'Plaatsen',
+        'post_blurt' => 'Blurt plaatsen',
+        'send' => 'Verificatielink versturen',
+        'view' => 'Bekijken',
+
+        // Secties
+        'new_blurt' => 'Nieuwe Blurt',
+        'your_posts' => 'Jouw Berichten',
+        'admin_panel' => 'Beheerpaneel',
+
+        // Formulieren
+        'label_name' => 'Naam',
+        'label_email' => 'E-mail',
+        'label_upload' => 'Afbeeldingen uploaden (optioneel)',
+
+        // Placeholders
+        'placeholder_blurt' => "Waar denk je aan?",
+        'placeholder_reply' => 'Schrijf een reactie...',
+
+        // Status badges
+        'badge_verified' => 'Geverifieerd',
+        'badge_unverified' => 'Niet geverifieerd',
+        'badge_admin' => 'Beheerder',
+        'badge_edited' => '(bewerkt)',
+
+        // Empty states
+        'no_notifications' => 'Nog geen meldingen',
+
+        // Reply counts (gebruik :count als placeholder)
+        'reply_single' => '1 reactie',
+        'reply_plural' => ':count reacties',
+        'show_more_replies' => 'Toon :count meer reacties',
+
+        // Profile
+        'email_label' => 'E-mail: ',
+        'status_label' => 'Status: ',
+        'status_verified' => 'Geverifieerd',
+        'status_unverified' => 'Niet geverifieerd',
+
+        // Admin sectie
+        'admin_verify_title' => 'E-mail verifiëren voor nieuw apparaat',
+        'admin_verify_description' => 'Verstuur een verificatielink om je account vanaf een ander apparaat te gebruiken.',
+    ],
+
+    // ========================================
+    // NOTIFICATIES
+    // ========================================
+    'notification' => [
+        'title' => 'Meldingen',
+        'type_reply' => 'heeft gereageerd op je bericht',
+        'type_mention' => 'heeft je vermeld',
+        'type_reaction' => 'heeft gereageerd op je bericht',
+        'type_message' => 'heeft je een privébericht gestuurd',
+        'type_generic' => 'heeft iets gedaan met je content',
+        'unknown_user' => 'Onbekend',
+    ],
+
+    // ========================================
+    // TIMESTAMPS (relatieve tijd)
+    // ========================================
+    'time' => [
+        'just_now' => 'zojuist',
+        'minute_ago' => ':count minuut geleden',
+        'minutes_ago' => ':count minuten geleden',
+        'hour_ago' => ':count uur geleden',
+        'hours_ago' => ':count uur geleden',
+        'day_ago' => ':count dag geleden',
+        'days_ago' => ':count dagen geleden',
+    ],
+
+    // ========================================
+    // HASHTAG FEED
+    // ========================================
+    'hashtag' => [
+        'title_prefix' => '#', // Voor '#tag' weergave
+    ],
+];

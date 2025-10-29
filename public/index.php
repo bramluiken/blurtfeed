@@ -44,6 +44,10 @@ BlurtFeed\Core\Security::setSecurityHeaders();
 // Initialize auth
 BlurtFeed\Core\Auth::init();
 
+// Load translations (require Lang.php first to ensure __() function is available)
+require_once __DIR__ . '/../src/core/Lang.php';
+BlurtFeed\Core\Lang::load('nl');
+
 // Run periodic cleanup (1% of requests)
 BlurtFeed\Core\Auth::runPeriodicCleanup();
 
@@ -77,7 +81,7 @@ $router->get('/', function() {
 
     $feedHtml = BlurtFeed\Components\Feed::render($blurts);
 
-    BlurtFeed\Core\Response::render('Feed', $feedHtml, [
+    BlurtFeed\Core\Response::render(BlurtFeed\Core\Lang::get('page.feed'), $feedHtml, [
         'unread_notifications' => $unreadNotifications
     ]);
 });
@@ -100,7 +104,7 @@ $router->get('/blurt/{id}', function($id) {
     // Render single blurt
     $blurtHtml = BlurtFeed\Components\Feed::render([$blurt]);
 
-    BlurtFeed\Core\Response::render('Blurt', $blurtHtml, [
+    BlurtFeed\Core\Response::render(BlurtFeed\Core\Lang::get('page.blurt'), $blurtHtml, [
         'unread_notifications' => $unreadNotifications
     ]);
 });
@@ -116,10 +120,10 @@ $router->get('/notifications', function() {
 
     $notifications = BlurtFeed\Components\Notification::getNotifications(BlurtFeed\Core\Auth::userId());
 
-    $html = '<div class="notifications-page"><h2>Notifications</h2>';
+    $html = '<div class="notifications-page"><h2>' . BlurtFeed\Core\Lang::get('notification.title') . '</h2>';
 
     if (empty($notifications)) {
-        $html .= '<p class="empty-state">No notifications yet</p>';
+        $html .= '<p class="empty-state">' . BlurtFeed\Core\Lang::get('ui.no_notifications') . '</p>';
     } else {
         foreach ($notifications as $notification) {
             $html .= BlurtFeed\Components\Notification::render($notification);
@@ -130,7 +134,7 @@ $router->get('/notifications', function() {
 
     $unreadNotifications = BlurtFeed\Components\Notification::getUnreadCount(BlurtFeed\Core\Auth::userId());
 
-    BlurtFeed\Core\Response::render('Notifications', $html, [
+    BlurtFeed\Core\Response::render(BlurtFeed\Core\Lang::get('page.notifications'), $html, [
         'unread_notifications' => $unreadNotifications
     ]);
 });
@@ -146,14 +150,15 @@ $router->get('/profile', function() {
 
     $html = '<div class="profile-page">';
     $html .= '<h2>' . BlurtFeed\Core\Security::escapeHtml($user['name']) . '</h2>';
-    $html .= '<p>Email: ' . BlurtFeed\Core\Security::escapeHtml($user['email']) . '</p>';
-    $html .= '<p>Status: ' . ($user['is_verified'] ? 'Verified' : 'Unverified') . '</p>';
+    $html .= '<p>' . BlurtFeed\Core\Lang::get('ui.email_label') . BlurtFeed\Core\Security::escapeHtml($user['email']) . '</p>';
+    $statusText = $user['is_verified'] ? BlurtFeed\Core\Lang::get('ui.status_verified') : BlurtFeed\Core\Lang::get('ui.status_unverified');
+    $html .= '<p>' . BlurtFeed\Core\Lang::get('ui.status_label') . $statusText . '</p>';
 
     if ($user['is_admin']) {
-        $html .= '<p><span class="badge badge-admin">Admin</span></p>';
+        $html .= '<p><span class="badge badge-admin">' . BlurtFeed\Core\Lang::get('ui.badge_admin') . '</span></p>';
     }
 
-    $html .= '<h3>Your Posts</h3>';
+    $html .= '<h3>' . BlurtFeed\Core\Lang::get('ui.your_posts') . '</h3>';
 
     foreach ($posts as $post) {
         $type = $post['type'] ?? 'blurt';
@@ -164,7 +169,7 @@ $router->get('/profile', function() {
 
     $unreadNotifications = BlurtFeed\Components\Notification::getUnreadCount(BlurtFeed\Core\Auth::userId());
 
-    BlurtFeed\Core\Response::render('Profile', $html, [
+    BlurtFeed\Core\Response::render(BlurtFeed\Core\Lang::get('page.profile'), $html, [
         'unread_notifications' => $unreadNotifications
     ]);
 });
@@ -177,15 +182,15 @@ $router->get('/admin', function() {
     $user = BlurtFeed\Core\Auth::user();
 
     $html = '<div class="admin-page">';
-    $html .= '<h2>Admin Panel</h2>';
+    $html .= '<h2>' . BlurtFeed\Core\Lang::get('ui.admin_panel') . '</h2>';
 
     $html .= '<div class="admin-email-box">';
-    $html .= '<h3>Verify Email for New Device</h3>';
-    $html .= '<p>Send a verification link to access your account from another device.</p>';
+    $html .= '<h3>' . BlurtFeed\Core\Lang::get('ui.admin_verify_title') . '</h3>';
+    $html .= '<p>' . BlurtFeed\Core\Lang::get('ui.admin_verify_description') . '</p>';
     $html .= '<form id="admin-email-form">';
     $html .= '<input type="hidden" name="csrf_token" value="' . BlurtFeed\Core\Auth::getCsrfToken() . '">';
     $html .= '<input type="email" name="email" value="' . BlurtFeed\Core\Security::escapeAttribute($user['email']) . '" readonly>';
-    $html .= '<button type="submit">Send Verification Link</button>';
+    $html .= '<button type="submit">' . BlurtFeed\Core\Lang::get('ui.send') . '</button>';
     $html .= '</form>';
     $html .= '</div>';
 
@@ -193,7 +198,7 @@ $router->get('/admin', function() {
 
     $unreadNotifications = BlurtFeed\Components\Notification::getUnreadCount(BlurtFeed\Core\Auth::userId());
 
-    BlurtFeed\Core\Response::render('Admin', $html, [
+    BlurtFeed\Core\Response::render(BlurtFeed\Core\Lang::get('page.admin'), $html, [
         'unread_notifications' => $unreadNotifications
     ]);
 });
