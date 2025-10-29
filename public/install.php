@@ -7,11 +7,13 @@ if (file_exists(__DIR__ . '/../config.php')) {
     exit('Already installed. Delete config.php to reinstall.');
 }
 
-session_start();
-
 $step = $_GET['step'] ?? 'welcome';
 $error = '';
 $success = '';
+
+// Get state from POST (passed via hidden form fields)
+$stateData = $_POST['_state'] ?? '';
+$state = $stateData ? json_decode(base64_decode($stateData), true) : [];
 
 // Handle step submissions
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
@@ -38,9 +40,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION
                 ]);
 
-                // Store config in session
-                $_SESSION['db_config'] = $config;
-                header('Location: ?step=setup');
+                // Store config in state for next step
+                $state['db_config'] = $config;
+                $stateEncoded = base64_encode(json_encode($state));
+
+                // Redirect with state as POST (using form auto-submit)
+                echo '<html><body><form id="redirect" method="post" action="?step=setup">';
+                echo '<input type="hidden" name="_state" value="' . htmlspecialchars($stateEncoded) . '">';
+                echo '</form><script>document.getElementById("redirect").submit();</script></body></html>';
                 exit;
             } catch (PDOException $e) {
                 $error = 'Database connection failed: ' . $e->getMessage();
@@ -49,13 +56,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         case 'setup':
             // Run database setup
-            if (!isset($_SESSION['db_config'])) {
+            if (!isset($state['db_config'])) {
                 header('Location: ?step=database');
                 exit;
             }
 
             try {
-                $config = $_SESSION['db_config'];
+                $config = $state['db_config'];
                 $dsn = sprintf(
                     'pgsql:host=%s;port=%d;dbname=%s',
                     $config['host'],
@@ -75,7 +82,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $stmt = $pdo->prepare("INSERT INTO _meta (key, value) VALUES ('installed', 'true')");
                 $stmt->execute();
 
-                header('Location: ?step=admin');
+                // Pass state to next step
+                $stateEncoded = base64_encode(json_encode($state));
+                echo '<html><body><form id="redirect" method="post" action="?step=admin">';
+                echo '<input type="hidden" name="_state" value="' . htmlspecialchars($stateEncoded) . '">';
+                echo '</form><script>document.getElementById("redirect").submit();</script></body></html>';
                 exit;
             } catch (Exception $e) {
                 $error = 'Database setup failed: ' . $e->getMessage();
@@ -98,7 +109,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
             // Create admin user
             try {
-                $config = $_SESSION['db_config'];
+                $config = $state['db_config'];
                 $dsn = sprintf(
                     'pgsql:host=%s;port=%d;dbname=%s',
                     $config['host'],
@@ -136,10 +147,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     'samesite' => 'Lax'
                 ]);
 
-                $_SESSION['admin_email'] = $email;
-                $_SESSION['admin_id'] = $userId;
+                $state['admin_email'] = $email;
+                $state['admin_id'] = $userId;
 
-                header('Location: ?step=config');
+                // Pass state to next step
+                $stateEncoded = base64_encode(json_encode($state));
+                echo '<html><body><form id="redirect" method="post" action="?step=config">';
+                echo '<input type="hidden" name="_state" value="' . htmlspecialchars($stateEncoded) . '">';
+                echo '</form><script>document.getElementById("redirect").submit();</script></body></html>';
                 exit;
             } catch (Exception $e) {
                 $error = 'Failed to create admin user: ' . $e->getMessage();
@@ -151,7 +166,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             $emailFrom = $_POST['email_from'] ?? 'noreply@blurtfeed.local';
 
             // Write config file
-            $dbConfig = $_SESSION['db_config'];
+            $dbConfig = $state['db_config'];
+
+            // Generate CSRF secret
+            $csrfSecret = bin2hex(random_bytes(32));
 
             // Escape values for safe PHP code generation
             $escapedValues = [
@@ -160,7 +178,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'username' => addslashes($dbConfig['username']),
                 'password' => addslashes($dbConfig['password']),
                 'site_name' => addslashes($siteName),
-                'email_from' => addslashes($emailFrom)
+                'email_from' => addslashes($emailFrom),
+                'csrf_secret' => addslashes($csrfSecret)
             ];
 
             $configContent = <<<PHP
@@ -175,7 +194,8 @@ return [
         'password' => '{$escapedValues['password']}'
     ],
     'site_name' => '{$escapedValues['site_name']}',
-    'email_from' => '{$escapedValues['email_from']}'
+    'email_from' => '{$escapedValues['email_from']}',
+    'csrf_secret' => '{$escapedValues['csrf_secret']}'
 ];
 PHP;
 
@@ -419,6 +439,7 @@ PHP;
             </script>
 
             <form method="post" style="display:none;">
+                <input type="hidden" name="_state" value="<?= htmlspecialchars(base64_encode(json_encode($state))) ?>">
                 <button type="submit">Setup</button>
             </form>
 
@@ -427,6 +448,7 @@ PHP;
             <p class="subtitle">Set up your administrator account</p>
 
             <form method="post">
+                <input type="hidden" name="_state" value="<?= htmlspecialchars(base64_encode(json_encode($state))) ?>">
                 <div class="form-group">
                     <label for="admin_name">Your Name</label>
                     <input type="text" id="admin_name" name="admin_name" required>
@@ -449,6 +471,7 @@ PHP;
             <p class="subtitle">Customize your BlurtFeed installation</p>
 
             <form method="post">
+                <input type="hidden" name="_state" value="<?= htmlspecialchars(base64_encode(json_encode($state))) ?>">
                 <div class="form-group">
                     <label for="site_name">Site Name</label>
                     <input type="text" id="site_name" name="site_name" value="BlurtFeed" required>
@@ -476,11 +499,6 @@ PHP;
             </div>
 
             <a href="/" class="btn">Go to BlurtFeed</a>
-
-            <?php
-            // Clear session
-            session_destroy();
-            ?>
         <?php endif; ?>
     </div>
 </body>

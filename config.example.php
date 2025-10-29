@@ -16,6 +16,9 @@ return [
     // Site settings
     'site_name' => 'BlurtFeed',
 
+    // Security settings
+    'csrf_secret' => '', // Leave empty to auto-generate (recommended: use bin2hex(random_bytes(32)))
+
     // Email settings
     'email_from' => 'noreply@blurtfeed.local',
     'smtp_host' => '', // Optional: Leave empty to use PHP mail()

@@ -34,6 +34,16 @@ CREATE TABLE device_tokens (
 
 CREATE INDEX idx_device_tokens_user ON device_tokens(user_id);
 
+-- Magic links: temporary tokens for passwordless login
+CREATE TABLE magic_links (
+    token VARCHAR(64) PRIMARY KEY,
+    user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+    expires_at TIMESTAMPTZ NOT NULL,
+    created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE INDEX idx_magic_links_expires ON magic_links(expires_at);
+
 -- Blurts: main posts (admin only)
 CREATE TABLE blurts (
     id SERIAL PRIMARY KEY,

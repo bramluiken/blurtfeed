@@ -7,20 +7,14 @@ class Auth {
     private static ?string $csrfToken = null;
 
     public static function init(): void {
-        if (session_status() === PHP_SESSION_NONE) {
-            session_start();
-        }
-
-        // Initialize CSRF token
-        if (!isset($_SESSION['csrf_token'])) {
-            $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
-        }
-        self::$csrfToken = $_SESSION['csrf_token'];
-
         // Check for device token
         if (isset($_COOKIE['device_token'])) {
             self::authenticateByDeviceToken($_COOKIE['device_token']);
         }
+
+        // Generate CSRF token from device token (or create temporary one for guests)
+        $deviceToken = $_COOKIE['device_token'] ?? '';
+        self::$csrfToken = self::generateCsrfToken($deviceToken);
     }
 
     private static function authenticateByDeviceToken(string $token): void {
@@ -155,10 +149,12 @@ class Auth {
         }
 
         $token = bin2hex(random_bytes(32));
-        $_SESSION['magic_token_' . $token] = [
-            'user_id' => $user['id'],
-            'expires' => time() + 900 // 15 minutes
-        ];
+
+        // Store in database with 15 minute expiration
+        Database::query(
+            'INSERT INTO magic_links (token, user_id, expires_at) VALUES (?, ?, NOW() + INTERVAL \'15 minutes\')',
+            [$token, $user['id']]
+        );
 
         $link = self::getBaseUrl() . '?magic=' . $token;
         self::sendEmail($email, 'Login to BlurtFeed', "Click here to log in: $link");
@@ -167,27 +163,53 @@ class Auth {
     }
 
     public static function verifyMagicLink(string $token): bool {
-        $key = 'magic_token_' . $token;
+        // Fetch and delete the magic link token in one query
+        $magicLink = Database::fetchOne(
+            'DELETE FROM magic_links WHERE token = ? AND expires_at > NOW() RETURNING user_id',
+            [$token]
+        );
 
-        if (!isset($_SESSION[$key])) {
+        if (!$magicLink) {
             return false;
         }
 
-        $data = $_SESSION[$key];
-        unset($_SESSION[$key]);
-
-        if ($data['expires'] < time()) {
-            return false;
-        }
-
-        self::createDeviceToken($data['user_id']);
-        self::$currentUser = Database::fetchOne('SELECT * FROM users WHERE id = ?', [$data['user_id']]);
+        self::createDeviceToken($magicLink['user_id']);
+        self::$currentUser = Database::fetchOne('SELECT * FROM users WHERE id = ?', [$magicLink['user_id']]);
 
         return true;
     }
 
+    public static function cleanupExpiredMagicLinks(): void {
+        // Clean up expired magic links (can be called periodically)
+        Database::query('DELETE FROM magic_links WHERE expires_at < NOW()');
+    }
+
     public static function getCsrfToken(): string {
         return self::$csrfToken;
+    }
+
+    private static function generateCsrfToken(string $deviceToken): string {
+        // Generate CSRF token from device token using HMAC
+        // This ensures the token is deterministic (same device = same CSRF token)
+        // but unpredictable without knowing the secret
+        $secret = self::getCsrfSecret();
+        return hash_hmac('sha256', $deviceToken, $secret);
+    }
+
+    private static function getCsrfSecret(): string {
+        // Load secret from config, or generate one if not exists
+        $configPath = __DIR__ . '/../../config.php';
+        if (file_exists($configPath)) {
+            $config = require $configPath;
+            if (isset($config['csrf_secret'])) {
+                return $config['csrf_secret'];
+            }
+        }
+
+        // Fallback: generate a secret from server-specific values
+        // This is deterministic per server but changes if config changes
+        $serverSalt = $_SERVER['SERVER_NAME'] ?? 'localhost';
+        return hash('sha256', $serverSalt . __FILE__);
     }
 
     public static function validateCsrf(string $token): bool {
@@ -223,6 +245,5 @@ class Auth {
         }
 
         self::$currentUser = null;
-        session_destroy();
     }
 }
