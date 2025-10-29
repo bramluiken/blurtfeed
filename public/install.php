@@ -1,0 +1,463 @@
+<?php
+// BlurtFeed Installation Wizard
+
+// Check if already installed
+if (file_exists(__DIR__ . '/../config.php')) {
+    header('Location: /');
+    exit('Already installed. Delete config.php to reinstall.');
+}
+
+session_start();
+
+$step = $_GET['step'] ?? 'welcome';
+$error = '';
+$success = '';
+
+// Handle step submissions
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    switch ($step) {
+        case 'database':
+            $config = [
+                'host' => $_POST['db_host'] ?? 'localhost',
+                'port' => (int) ($_POST['db_port'] ?? 5432),
+                'database' => $_POST['db_name'] ?? '',
+                'username' => $_POST['db_user'] ?? '',
+                'password' => $_POST['db_pass'] ?? ''
+            ];
+
+            // Test connection
+            try {
+                $dsn = sprintf(
+                    'pgsql:host=%s;port=%d;dbname=%s',
+                    $config['host'],
+                    $config['port'],
+                    $config['database']
+                );
+
+                $pdo = new PDO($dsn, $config['username'], $config['password'], [
+                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION
+                ]);
+
+                // Store config in session
+                $_SESSION['db_config'] = $config;
+                header('Location: ?step=setup');
+                exit;
+            } catch (PDOException $e) {
+                $error = 'Database connection failed: ' . $e->getMessage();
+            }
+            break;
+
+        case 'setup':
+            // Run database setup
+            if (!isset($_SESSION['db_config'])) {
+                header('Location: ?step=database');
+                exit;
+            }
+
+            try {
+                $config = $_SESSION['db_config'];
+                $dsn = sprintf(
+                    'pgsql:host=%s;port=%d;dbname=%s',
+                    $config['host'],
+                    $config['port'],
+                    $config['database']
+                );
+
+                $pdo = new PDO($dsn, $config['username'], $config['password'], [
+                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION
+                ]);
+
+                // Read and execute schema
+                $schema = file_get_contents(__DIR__ . '/../schema.sql');
+                $pdo->exec($schema);
+
+                // Insert meta
+                $stmt = $pdo->prepare("INSERT INTO _meta (key, value) VALUES ('installed', 'true')");
+                $stmt->execute();
+
+                header('Location: ?step=admin');
+                exit;
+            } catch (Exception $e) {
+                $error = 'Database setup failed: ' . $e->getMessage();
+            }
+            break;
+
+        case 'admin':
+            $name = trim($_POST['admin_name'] ?? '');
+            $email = trim($_POST['admin_email'] ?? '');
+
+            if (empty($name) || empty($email)) {
+                $error = 'Name and email are required';
+                break;
+            }
+
+            if (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
+                $error = 'Invalid email address';
+                break;
+            }
+
+            // Create admin user
+            try {
+                $config = $_SESSION['db_config'];
+                $dsn = sprintf(
+                    'pgsql:host=%s;port=%d;dbname=%s',
+                    $config['host'],
+                    $config['port'],
+                    $config['database']
+                );
+
+                $pdo = new PDO($dsn, $config['username'], $config['password'], [
+                    PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION
+                ]);
+
+                $verificationToken = bin2hex(random_bytes(32));
+
+                $stmt = $pdo->prepare(
+                    'INSERT INTO users (name, email, is_admin, verification_token) VALUES (?, ?, true, ?)'
+                );
+                $stmt->execute([$name, $email, $verificationToken]);
+
+                $_SESSION['admin_email'] = $email;
+                $_SESSION['verification_token'] = $verificationToken;
+
+                // Send verification email (in real setup)
+                $verificationLink = (isset($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'] . '?verify=' . $verificationToken;
+
+                header('Location: ?step=config');
+                exit;
+            } catch (Exception $e) {
+                $error = 'Failed to create admin user: ' . $e->getMessage();
+            }
+            break;
+
+        case 'config':
+            $siteName = $_POST['site_name'] ?? 'BlurtFeed';
+            $emailFrom = $_POST['email_from'] ?? 'noreply@blurtfeed.local';
+
+            // Write config file
+            $dbConfig = $_SESSION['db_config'];
+
+            $configContent = <<<PHP
+<?php
+
+return [
+    'database' => [
+        'host' => '{$dbConfig['host']}',
+        'port' => {$dbConfig['port']},
+        'database' => '{$dbConfig['database']}',
+        'username' => '{$dbConfig['username']}',
+        'password' => '{$dbConfig['password']}'
+    ],
+    'site_name' => '{$siteName}',
+    'email_from' => '{$emailFrom}'
+];
+PHP;
+
+            try {
+                file_put_contents(__DIR__ . '/../config.php', $configContent);
+                header('Location: ?step=complete');
+                exit;
+            } catch (Exception $e) {
+                $error = 'Failed to write config file: ' . $e->getMessage();
+            }
+            break;
+    }
+}
+
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BlurtFeed Installation</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 2rem;
+        }
+
+        .install-container {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            max-width: 600px;
+            width: 100%;
+            padding: 3rem;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 0.5rem;
+            font-size: 2rem;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 2rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 0.5rem;
+            color: #333;
+            font-weight: 500;
+        }
+
+        input[type="text"],
+        input[type="email"],
+        input[type="password"],
+        input[type="number"] {
+            width: 100%;
+            padding: 0.75rem;
+            border: 2px solid #e0e0e0;
+            border-radius: 6px;
+            font-size: 1rem;
+            transition: border-color 0.3s;
+        }
+
+        input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 0.875rem 2rem;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.3s;
+            width: 100%;
+        }
+
+        .btn:hover {
+            background: #5568d3;
+        }
+
+        .error {
+            background: #fee;
+            color: #c33;
+            padding: 1rem;
+            border-radius: 6px;
+            margin-bottom: 1.5rem;
+            border-left: 4px solid #c33;
+        }
+
+        .success {
+            background: #efe;
+            color: #3c3;
+            padding: 1rem;
+            border-radius: 6px;
+            margin-bottom: 1.5rem;
+            border-left: 4px solid #3c3;
+        }
+
+        .info-box {
+            background: #f8f9fa;
+            padding: 1rem;
+            border-radius: 6px;
+            margin-bottom: 1.5rem;
+            border-left: 4px solid #667eea;
+        }
+
+        .progress {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 2rem;
+        }
+
+        .progress-step {
+            flex: 1;
+            text-align: center;
+            padding: 0.5rem;
+            color: #999;
+            position: relative;
+        }
+
+        .progress-step.active {
+            color: #667eea;
+            font-weight: 600;
+        }
+
+        .progress-step.completed {
+            color: #3c3;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="install-container">
+        <?php if ($error): ?>
+            <div class="error"><?= htmlspecialchars($error) ?></div>
+        <?php endif; ?>
+
+        <?php if ($success): ?>
+            <div class="success"><?= htmlspecialchars($success) ?></div>
+        <?php endif; ?>
+
+        <?php if ($step === 'welcome'): ?>
+            <h1>Welcome to BlurtFeed</h1>
+            <p class="subtitle">Let's get you set up in a few simple steps</p>
+
+            <div class="info-box">
+                <p>BlurtFeed is a simple, powerful microblogging platform. This wizard will help you set up your database and create your admin account.</p>
+            </div>
+
+            <a href="?step=database" class="btn">Begin Installation</a>
+
+        <?php elseif ($step === 'database'): ?>
+            <h1>Database Configuration</h1>
+            <p class="subtitle">Connect to your PostgreSQL database</p>
+
+            <form method="post">
+                <div class="form-group">
+                    <label for="db_host">Database Host</label>
+                    <input type="text" id="db_host" name="db_host" value="localhost" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="db_port">Port</label>
+                    <input type="number" id="db_port" name="db_port" value="5432" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="db_name">Database Name</label>
+                    <input type="text" id="db_name" name="db_name" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="db_user">Username</label>
+                    <input type="text" id="db_user" name="db_user" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="db_pass">Password</label>
+                    <input type="password" id="db_pass" name="db_pass" required>
+                </div>
+
+                <button type="submit" class="btn">Test Connection & Continue</button>
+            </form>
+
+        <?php elseif ($step === 'setup'): ?>
+            <div class="loading">
+                <div class="spinner"></div>
+                <h2>Setting up database...</h2>
+                <p>Creating tables and indexes. This may take a moment.</p>
+            </div>
+
+            <script>
+                // Auto-submit to trigger setup
+                window.onload = function() {
+                    setTimeout(function() {
+                        document.querySelector('form').submit();
+                    }, 1000);
+                };
+            </script>
+
+            <form method="post" style="display:none;">
+                <button type="submit">Setup</button>
+            </form>
+
+        <?php elseif ($step === 'admin'): ?>
+            <h1>Create Admin Account</h1>
+            <p class="subtitle">Set up your administrator account</p>
+
+            <form method="post">
+                <div class="form-group">
+                    <label for="admin_name">Your Name</label>
+                    <input type="text" id="admin_name" name="admin_name" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="admin_email">Email Address</label>
+                    <input type="email" id="admin_email" name="admin_email" required>
+                </div>
+
+                <div class="info-box">
+                    <p>A verification link will be sent to this email. You'll need to verify it before you can log in.</p>
+                </div>
+
+                <button type="submit" class="btn">Create Account & Continue</button>
+            </form>
+
+        <?php elseif ($step === 'config'): ?>
+            <h1>Site Configuration</h1>
+            <p class="subtitle">Customize your BlurtFeed installation</p>
+
+            <form method="post">
+                <div class="form-group">
+                    <label for="site_name">Site Name</label>
+                    <input type="text" id="site_name" name="site_name" value="BlurtFeed" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="email_from">Email Sender Address</label>
+                    <input type="email" id="email_from" name="email_from" value="noreply@blurtfeed.local" required>
+                </div>
+
+                <button type="submit" class="btn">Save & Complete Installation</button>
+            </form>
+
+        <?php elseif ($step === 'complete'): ?>
+            <h1>Installation Complete! 🎉</h1>
+            <p class="subtitle">Your BlurtFeed is ready to use</p>
+
+            <div class="success">
+                <p>Installation completed successfully!</p>
+            </div>
+
+            <div class="info-box">
+                <?php if (isset($_SESSION['verification_token'])): ?>
+                    <p><strong>Important:</strong> Check your email (<?= htmlspecialchars($_SESSION['admin_email'] ?? '') ?>) for the verification link.</p>
+                    <p style="margin-top: 0.5rem;">Verification link: <code><?= (isset($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'] . '?verify=' . $_SESSION['verification_token'] ?></code></p>
+                <?php endif; ?>
+            </div>
+
+            <a href="/" class="btn">Go to BlurtFeed</a>
+
+            <?php
+            // Clear session
+            session_destroy();
+            ?>
+        <?php endif; ?>
+    </div>
+</body>
+</html>

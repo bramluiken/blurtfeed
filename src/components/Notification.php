@@ -1,0 +1,111 @@
+<?php
+
+namespace BlurtFeed\Components;
+
+use BlurtFeed\Core\Database;
+
+class Notification {
+    public static function getUnreadCount(int $userId): int {
+        $result = Database::fetchOne(
+            'SELECT COUNT(*) as count FROM notifications WHERE user_id = ? AND is_read = false',
+            [$userId]
+        );
+
+        return (int) $result['count'];
+    }
+
+    public static function getNotifications(int $userId, int $limit = 50): array {
+        return Database::fetchAll(
+            'SELECT n.*, u.name as from_user_name, u.is_verified as from_user_verified, u.avatar_url as from_user_avatar
+             FROM notifications n
+             LEFT JOIN users u ON u.id = n.from_user_id
+             WHERE n.user_id = ?
+             ORDER BY n.created_at DESC
+             LIMIT ?',
+            [$userId, $limit]
+        );
+    }
+
+    public static function markAsRead(int $notificationId, int $userId): void {
+        Database::update(
+            'notifications',
+            ['is_read' => true],
+            'id = :id AND user_id = :user_id',
+            ['id' => $notificationId, 'user_id' => $userId]
+        );
+    }
+
+    public static function markAllAsRead(int $userId): void {
+        Database::query(
+            'UPDATE notifications SET is_read = true WHERE user_id = ? AND is_read = false',
+            [$userId]
+        );
+    }
+
+    public static function render(array $notification): string {
+        $fromUser = htmlspecialchars($notification['from_user_name'] ?? 'Unknown');
+        $isRead = $notification['is_read'] ? 'read' : 'unread';
+        $timestamp = self::formatTimestamp($notification['created_at']);
+
+        $message = self::formatNotificationMessage($notification);
+        $link = self::getNotificationLink($notification);
+
+        $avatar = $notification['from_user_avatar'] ?? '/uploads/default-avatar.png';
+
+        return <<<HTML
+<div class="notification notification--{$isRead}" data-id="{$notification['id']}">
+    <img src="{$avatar}" alt="Avatar" class="notification-avatar">
+    <div class="notification-content">
+        <div class="notification-message">
+            <strong>{$fromUser}</strong> {$message}
+        </div>
+        <div class="notification-time">{$timestamp}</div>
+    </div>
+    <a href="{$link}" class="notification-link">View</a>
+</div>
+HTML;
+    }
+
+    private static function formatNotificationMessage(array $notification): string {
+        switch ($notification['type']) {
+            case 'reply':
+                return 'replied to your post';
+            case 'mention':
+                return 'mentioned you';
+            case 'reaction':
+                return 'reacted to your post';
+            case 'private_message':
+                return 'sent you a private message';
+            default:
+                return 'interacted with your content';
+        }
+    }
+
+    private static function getNotificationLink(array $notification): string {
+        if ($notification['reference_type'] === 'blurt') {
+            return '/?blurt=' . $notification['reference_id'];
+        } else {
+            return '/?reply=' . $notification['reference_id'];
+        }
+    }
+
+    private static function formatTimestamp(string $timestamp): string {
+        $time = strtotime($timestamp);
+        $diff = time() - $time;
+
+        if ($diff < 60) {
+            return 'just now';
+        } elseif ($diff < 3600) {
+            $mins = floor($diff / 60);
+            return $mins . ' minute' . ($mins > 1 ? 's' : '') . ' ago';
+        } elseif ($diff < 86400) {
+            $hours = floor($diff / 3600);
+            return $hours . ' hour' . ($hours > 1 ? 's' : '') . ' ago';
+        } elseif ($diff < 604800) {
+            $days = floor($diff / 86400);
+            return $days . ' day' . ($days > 1 ? 's' : '') . ' ago';
+        } else {
+            return date('M j, Y', $time);
+        }
+    }
+}

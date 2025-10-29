@@ -1,0 +1,423 @@
+// BlurtFeed Client-Side JavaScript
+
+(function() {
+    'use strict';
+
+    // Get CSRF token
+    function getCsrfToken() {
+        return document.getElementById('csrf-token')?.value || '';
+    }
+
+    // Initialize
+    function init() {
+        initializeForms();
+        initializeReplyButtons();
+        initializeReactionButtons();
+        initializeEditButtons();
+        initializeDeleteButtons();
+        initializePinButtons();
+        initializeCharacterCounters();
+        initializeMediaPreviews();
+        initializeSSE();
+    }
+
+    // Form submission handler
+    function initializeForms() {
+        document.addEventListener('submit', async (e) => {
+            if (e.target.classList.contains('compose-form')) {
+                e.preventDefault();
+
+                const form = e.target;
+                const formData = new FormData(form);
+
+                try {
+                    const response = await fetch(form.action, {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const result = await response.json();
+
+                    if (result.success) {
+                        // Reload page to show new content
+                        window.location.reload();
+                    } else {
+                        alert(result.error || 'An error occurred');
+                    }
+                } catch (error) {
+                    console.error('Form submission error:', error);
+                    alert('Failed to submit. Please try again.');
+                }
+            }
+        });
+    }
+
+    // Reply buttons
+    function initializeReplyButtons() {
+        document.addEventListener('click', (e) => {
+            if (e.target.classList.contains('btn-reply')) {
+                const blurtId = e.target.dataset.id;
+                const replyForm = document.getElementById('reply-form-' + blurtId);
+
+                if (replyForm) {
+                    replyForm.style.display = replyForm.style.display === 'none' ? 'block' : 'none';
+                }
+            }
+        });
+    }
+
+    // Reaction buttons
+    function initializeReactionButtons() {
+        document.addEventListener('click', async (e) => {
+            if (e.target.classList.contains('reaction-count')) {
+                const type = e.target.dataset.type;
+                const id = e.target.dataset.id;
+
+                const formData = new FormData();
+                formData.append('csrf_token', getCsrfToken());
+                formData.append('type', type);
+                formData.append('id', id);
+
+                try {
+                    const response = await fetch('/api/react', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const result = await response.json();
+
+                    if (result.success) {
+                        // Toggle reacted class
+                        if (result.data.reacted) {
+                            e.target.classList.add('reacted');
+                        } else {
+                            e.target.classList.remove('reacted');
+                        }
+
+                        // Update count
+                        const countMatch = e.target.textContent.match(/\d+/);
+                        const currentCount = countMatch ? parseInt(countMatch[0]) : 0;
+                        const newCount = result.data.reacted ? currentCount + 1 : currentCount - 1;
+                        e.target.textContent = '❤️ ' + newCount;
+                    } else {
+                        alert(result.error || 'Failed to react');
+                    }
+                } catch (error) {
+                    console.error('Reaction error:', error);
+                    alert('Failed to react. Please try again.');
+                }
+            }
+        });
+    }
+
+    // Edit buttons
+    function initializeEditButtons() {
+        document.addEventListener('click', (e) => {
+            if (e.target.classList.contains('btn-edit')) {
+                const id = e.target.dataset.id;
+                const type = e.target.dataset.type;
+                const postCard = document.getElementById(type + '-' + id);
+
+                if (!postCard) return;
+
+                const contentDiv = postCard.querySelector('.post-card__content');
+                const currentContent = contentDiv.textContent.trim();
+
+                // Create edit form
+                const editForm = document.createElement('form');
+                editForm.className = 'compose-form edit-form';
+                editForm.innerHTML = `
+                    <input type="hidden" name="csrf_token" value="${getCsrfToken()}">
+                    <input type="hidden" name="id" value="${id}">
+                    <div class="form-group">
+                        <textarea name="content" required maxlength="${type === 'blurt' ? 5000 : 2000}">${currentContent}</textarea>
+                    </div>
+                    <div class="form-actions">
+                        <button type="submit" class="btn btn-primary">Save</button>
+                        <button type="button" class="btn-cancel">Cancel</button>
+                    </div>
+                `;
+
+                // Handle submission
+                editForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+
+                    const formData = new FormData(editForm);
+
+                    try {
+                        const response = await fetch(`/api/${type}/update`, {
+                            method: 'POST',
+                            body: formData
+                        });
+
+                        const result = await response.json();
+
+                        if (result.success) {
+                            window.location.reload();
+                        } else {
+                            alert(result.error || 'Failed to update');
+                        }
+                    } catch (error) {
+                        console.error('Update error:', error);
+                        alert('Failed to update. Please try again.');
+                    }
+                });
+
+                // Handle cancel
+                editForm.querySelector('.btn-cancel').addEventListener('click', () => {
+                    contentDiv.style.display = 'block';
+                    editForm.remove();
+                });
+
+                // Replace content with form
+                contentDiv.style.display = 'none';
+                contentDiv.parentNode.insertBefore(editForm, contentDiv);
+            }
+        });
+    }
+
+    // Delete buttons
+    function initializeDeleteButtons() {
+        document.addEventListener('click', async (e) => {
+            if (e.target.classList.contains('btn-delete')) {
+                if (!confirm('Are you sure you want to delete this post?')) {
+                    return;
+                }
+
+                const id = e.target.dataset.id;
+                const type = e.target.dataset.type;
+
+                const formData = new FormData();
+                formData.append('csrf_token', getCsrfToken());
+                formData.append('id', id);
+
+                try {
+                    const response = await fetch(`/api/${type}/delete`, {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const result = await response.json();
+
+                    if (result.success) {
+                        // Remove post from DOM
+                        const postCard = document.getElementById(type + '-' + id);
+                        if (postCard) {
+                            postCard.closest('.feed-item, .reply-item').remove();
+                        }
+                    } else {
+                        alert(result.error || 'Failed to delete');
+                    }
+                } catch (error) {
+                    console.error('Delete error:', error);
+                    alert('Failed to delete. Please try again.');
+                }
+            }
+        });
+    }
+
+    // Pin buttons
+    function initializePinButtons() {
+        document.addEventListener('click', async (e) => {
+            if (e.target.classList.contains('btn-pin')) {
+                const id = e.target.dataset.id;
+
+                const formData = new FormData();
+                formData.append('csrf_token', getCsrfToken());
+                formData.append('id', id);
+
+                try {
+                    const response = await fetch('/api/blurt/pin', {
+                        method: 'POST',
+                        body: formData
+                    });
+
+                    const result = await response.json();
+
+                    if (result.success) {
+                        window.location.reload();
+                    } else {
+                        alert(result.error || 'Failed to pin/unpin');
+                    }
+                } catch (error) {
+                    console.error('Pin error:', error);
+                    alert('Failed to pin/unpin. Please try again.');
+                }
+            }
+        });
+    }
+
+    // Show more replies
+    document.addEventListener('click', async (e) => {
+        if (e.target.classList.contains('btn-show-more')) {
+            const blurtId = e.target.dataset.blurtId;
+
+            try {
+                const response = await fetch(`/api/reply/list?blurt_id=${blurtId}`);
+                const replies = await response.json();
+
+                const repliesContainer = document.getElementById('replies-' + blurtId);
+
+                if (repliesContainer) {
+                    repliesContainer.innerHTML = '';
+
+                    replies.forEach(reply => {
+                        const replyDiv = document.createElement('div');
+                        replyDiv.className = 'reply-item';
+                        // Note: In a real implementation, you'd use a proper template or render function
+                        replyDiv.innerHTML = `<div class="post-card post-card--reply">${reply.content}</div>`;
+                        repliesContainer.appendChild(replyDiv);
+                    });
+                }
+
+                e.target.remove();
+            } catch (error) {
+                console.error('Load replies error:', error);
+                alert('Failed to load replies. Please try again.');
+            }
+        }
+    });
+
+    // Character counters
+    function initializeCharacterCounters() {
+        document.addEventListener('input', (e) => {
+            if (e.target.tagName === 'TEXTAREA') {
+                const counter = e.target.closest('.form-group')?.querySelector('.character-count .current');
+                if (counter) {
+                    counter.textContent = e.target.value.length;
+                }
+            }
+        });
+    }
+
+    // Media previews
+    function initializeMediaPreviews() {
+        document.addEventListener('change', (e) => {
+            if (e.target.type === 'file' && e.target.accept.includes('image')) {
+                const preview = document.getElementById('media-preview');
+                if (!preview) return;
+
+                preview.innerHTML = '';
+
+                Array.from(e.target.files).forEach(file => {
+                    if (file.type.startsWith('image/')) {
+                        const reader = new FileReader();
+                        reader.onload = (e) => {
+                            const img = document.createElement('img');
+                            img.src = e.target.result;
+                            img.style.width = '100px';
+                            img.style.height = '100px';
+                            img.style.objectFit = 'cover';
+                            img.style.borderRadius = '8px';
+                            preview.appendChild(img);
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                });
+            }
+        });
+    }
+
+    // Server-Sent Events for real-time updates
+    function initializeSSE() {
+        if (!window.EventSource) {
+            console.log('SSE not supported, falling back to polling');
+            // Fallback to polling every 30 seconds
+            setInterval(() => {
+                // Simple implementation: reload if on feed page
+                if (window.location.pathname === '/') {
+                    fetch('/api/notifications')
+                        .then(r => r.json())
+                        .then(data => {
+                            // Update notification badge if needed
+                            console.log('Polled for updates', data);
+                        })
+                        .catch(err => console.error('Poll error:', err));
+                }
+            }, 30000);
+            return;
+        }
+
+        const eventSource = new EventSource('/stream');
+
+        eventSource.addEventListener('new_blurt', (e) => {
+            const data = JSON.parse(e.data);
+            showNotification('New blurt posted');
+            // Optionally reload or prepend to feed
+        });
+
+        eventSource.addEventListener('new_reply', (e) => {
+            const data = JSON.parse(e.data);
+            showNotification('New reply');
+        });
+
+        eventSource.addEventListener('new_notification', (e) => {
+            const data = JSON.parse(e.data);
+            showNotification('New notification');
+            // Update notification badge
+        });
+
+        eventSource.onerror = (e) => {
+            console.error('SSE error:', e);
+            eventSource.close();
+        };
+    }
+
+    // Simple notification toast
+    function showNotification(message) {
+        const toast = document.createElement('div');
+        toast.style.cssText = `
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: #333;
+            color: white;
+            padding: 1rem 1.5rem;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+            z-index: 1000;
+            animation: slideIn 0.3s ease;
+        `;
+        toast.textContent = message;
+
+        document.body.appendChild(toast);
+
+        setTimeout(() => {
+            toast.style.animation = 'slideOut 0.3s ease';
+            setTimeout(() => toast.remove(), 300);
+        }, 3000);
+    }
+
+    // Add CSS animations
+    const style = document.createElement('style');
+    style.textContent = `
+        @keyframes slideIn {
+            from {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        @keyframes slideOut {
+            from {
+                transform: translateX(0);
+                opacity: 1;
+            }
+            to {
+                transform: translateX(100%);
+                opacity: 0;
+            }
+        }
+    `;
+    document.head.appendChild(style);
+
+    // Initialize when DOM is ready
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', init);
+    } else {
+        init();
+    }
+})();

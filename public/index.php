@@ -1,0 +1,214 @@
+<?php
+
+// BlurtFeed - Main Entry Point
+
+// Check if installed
+if (!file_exists(__DIR__ . '/../config.php')) {
+    header('Location: /install.php');
+    exit;
+}
+
+// Autoloader
+spl_autoload_register(function ($class) {
+    $prefix = 'BlurtFeed\\';
+    $baseDir = __DIR__ . '/../src/';
+
+    $len = strlen($prefix);
+    if (strncmp($prefix, $class, $len) !== 0) {
+        return;
+    }
+
+    $relativeClass = substr($class, $len);
+    $file = $baseDir . str_replace('\\', '/', $relativeClass) . '.php';
+
+    if (file_exists($file)) {
+        require $file;
+    }
+});
+
+// Load config
+$config = require __DIR__ . '/../config.php';
+
+// Initialize database
+BlurtFeed\Core\Database::connect($config['database']);
+
+// Initialize auth
+BlurtFeed\Core\Auth::init();
+
+// Handle verification and magic links
+if (isset($_GET['verify'])) {
+    BlurtFeed\Handlers\AuthHandler::verify();
+}
+
+if (isset($_GET['magic'])) {
+    BlurtFeed\Handlers\AuthHandler::magicLink();
+}
+
+// Create router
+$router = new BlurtFeed\Core\Router();
+
+// Public routes
+$router->get('/', function() {
+    // Main feed
+    $blurts = BlurtFeed\Models\Blurt::getFeed(20);
+
+    $unreadNotifications = 0;
+    if (BlurtFeed\Core\Auth::isAuthenticated()) {
+        $unreadNotifications = BlurtFeed\Components\Notification::getUnreadCount(BlurtFeed\Core\Auth::userId());
+    }
+
+    $feedHtml = BlurtFeed\Components\Feed::render($blurts);
+
+    BlurtFeed\Core\Response::render('Feed', $feedHtml, [
+        'unread_notifications' => $unreadNotifications
+    ]);
+});
+
+$router->get('/logout', function() {
+    BlurtFeed\Handlers\AuthHandler::logout();
+});
+
+$router->get('/notifications', function() {
+    if (!BlurtFeed\Core\Auth::isAuthenticated()) {
+        BlurtFeed\Core\Response::redirect('/');
+    }
+
+    $notifications = BlurtFeed\Components\Notification::getNotifications(BlurtFeed\Core\Auth::userId());
+
+    $html = '<div class="notifications-page"><h2>Notifications</h2>';
+
+    if (empty($notifications)) {
+        $html .= '<p class="empty-state">No notifications yet</p>';
+    } else {
+        foreach ($notifications as $notification) {
+            $html .= BlurtFeed\Components\Notification::render($notification);
+        }
+    }
+
+    $html .= '</div>';
+
+    $unreadNotifications = BlurtFeed\Components\Notification::getUnreadCount(BlurtFeed\Core\Auth::userId());
+
+    BlurtFeed\Core\Response::render('Notifications', $html, [
+        'unread_notifications' => $unreadNotifications
+    ]);
+});
+
+$router->get('/profile', function() {
+    if (!BlurtFeed\Core\Auth::isAuthenticated()) {
+        BlurtFeed\Core\Response::redirect('/');
+    }
+
+    $user = BlurtFeed\Core\Auth::user();
+    $posts = BlurtFeed\Models\User::getUserPosts($user['id']);
+    $deviceTokens = BlurtFeed\Models\User::getDeviceTokens($user['id']);
+
+    $html = '<div class="profile-page">';
+    $html .= '<h2>' . htmlspecialchars($user['name']) . '</h2>';
+    $html .= '<p>Email: ' . htmlspecialchars($user['email']) . '</p>';
+    $html .= '<p>Status: ' . ($user['is_verified'] ? 'Verified' : 'Unverified') . '</p>';
+
+    if ($user['is_admin']) {
+        $html .= '<p><span class="badge badge-admin">Admin</span></p>';
+    }
+
+    $html .= '<h3>Your Posts</h3>';
+
+    foreach ($posts as $post) {
+        $type = $post['type'] ?? 'blurt';
+        $html .= BlurtFeed\Components\PostCard::render($post, ['type' => $type]);
+    }
+
+    $html .= '</div>';
+
+    $unreadNotifications = BlurtFeed\Components\Notification::getUnreadCount(BlurtFeed\Core\Auth::userId());
+
+    BlurtFeed\Core\Response::render('Profile', $html, [
+        'unread_notifications' => $unreadNotifications
+    ]);
+});
+
+// API routes - Blurt
+$router->post('/api/blurt/create', function() {
+    BlurtFeed\Handlers\BlurtHandler::create();
+});
+
+$router->post('/api/blurt/update', function() {
+    BlurtFeed\Handlers\BlurtHandler::update();
+});
+
+$router->post('/api/blurt/delete', function() {
+    BlurtFeed\Handlers\BlurtHandler::delete();
+});
+
+$router->post('/api/blurt/pin', function() {
+    BlurtFeed\Handlers\BlurtHandler::togglePin();
+});
+
+$router->get('/api/blurt/history', function() {
+    BlurtFeed\Handlers\BlurtHandler::getEditHistory();
+});
+
+// API routes - Reply
+$router->post('/api/reply/create', function() {
+    BlurtFeed\Handlers\ReplyHandler::create();
+});
+
+$router->post('/api/reply/update', function() {
+    BlurtFeed\Handlers\ReplyHandler::update();
+});
+
+$router->post('/api/reply/delete', function() {
+    BlurtFeed\Handlers\ReplyHandler::delete();
+});
+
+$router->get('/api/reply/list', function() {
+    BlurtFeed\Handlers\ReplyHandler::getByBlurt();
+});
+
+$router->get('/api/reply/history', function() {
+    BlurtFeed\Handlers\ReplyHandler::getEditHistory();
+});
+
+// API routes - Auth & Reactions
+$router->post('/api/react', function() {
+    BlurtFeed\Handlers\AuthHandler::react();
+});
+
+$router->get('/api/notifications', function() {
+    BlurtFeed\Handlers\AuthHandler::getNotifications();
+});
+
+$router->post('/api/notifications/read', function() {
+    BlurtFeed\Handlers\AuthHandler::markNotificationRead();
+});
+
+$router->post('/api/notifications/read-all', function() {
+    BlurtFeed\Handlers\AuthHandler::markAllNotificationsRead();
+});
+
+// Server-Sent Events stream
+$router->get('/stream', function() {
+    header('Content-Type: text/event-stream');
+    header('Cache-Control: no-cache');
+    header('Connection: keep-alive');
+
+    // Keep connection alive and send updates
+    // This is a simple implementation - in production you'd use a proper message queue
+    while (true) {
+        // Send a ping every 30 seconds to keep connection alive
+        echo "event: ping\n";
+        echo "data: " . json_encode(['time' => time()]) . "\n\n";
+        ob_flush();
+        flush();
+
+        sleep(30);
+    }
+});
+
+// Dispatch
+try {
+    $router->dispatch();
+} catch (Exception $e) {
+    BlurtFeed\Core\Response::serverError($e->getMessage());
+}

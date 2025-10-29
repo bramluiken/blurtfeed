@@ -1,0 +1,29 @@
+# BlurtFeed .gitignore
+
+# Configuration
+config.php
+
+# Uploads
+public/uploads/*
+!public/uploads/.gitkeep
+
+# Vendor (if using composer)
+vendor/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Logs
+*.log
+
+# Temp files
+*.tmp
+*.cache
