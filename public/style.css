@@ -584,3 +584,62 @@ button:hover, .btn:hover {
 .text-danger {
   color: var(--color-danger);
 }
+
+/* Admin Page */
+.admin-page {
+  max-width: 600px;
+  margin: 2rem auto;
+  padding: 2rem;
+}
+
+.admin-email-box {
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  padding: 2rem;
+}
+
+.admin-email-box h3 {
+  margin-top: 0;
+  margin-bottom: 0.5rem;
+}
+
+.admin-email-box p {
+  color: var(--color-text-secondary);
+  margin-bottom: 1.5rem;
+}
+
+.admin-email-box form {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.admin-email-box input[type="email"] {
+  padding: 0.75rem;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+  font-size: 1rem;
+  background: var(--color-bg);
+  color: var(--color-text-primary);
+}
+
+.admin-email-box input[readonly] {
+  background: var(--color-surface);
+  cursor: default;
+}
+
+.admin-email-box button {
+  padding: 0.75rem 1.5rem;
+  background: var(--color-primary);
+  color: white;
+  border: none;
+  border-radius: 8px;
+  font-size: 1rem;
+  cursor: pointer;
+  font-weight: 500;
+}
+
+.admin-email-box button:hover {
+  opacity: 0.9;
+}

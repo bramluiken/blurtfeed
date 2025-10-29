@@ -166,6 +166,35 @@ $router->get('/profile', function() {
     ]);
 });
 
+$router->get('/admin', function() {
+    if (!BlurtFeed\Core\Auth::isAdmin()) {
+        BlurtFeed\Core\Response::redirect('/');
+    }
+
+    $user = BlurtFeed\Core\Auth::user();
+
+    $html = '<div class="admin-page">';
+    $html .= '<h2>Admin Panel</h2>';
+
+    $html .= '<div class="admin-email-box">';
+    $html .= '<h3>Verify Email for New Device</h3>';
+    $html .= '<p>Send a verification link to access your account from another device.</p>';
+    $html .= '<form id="admin-email-form">';
+    $html .= '<input type="hidden" name="csrf_token" value="' . BlurtFeed\Core\Auth::getCsrfToken() . '">';
+    $html .= '<input type="email" name="email" value="' . htmlspecialchars($user['email']) . '" readonly>';
+    $html .= '<button type="submit">Send Verification Link</button>';
+    $html .= '</form>';
+    $html .= '</div>';
+
+    $html .= '</div>';
+
+    $unreadNotifications = BlurtFeed\Components\Notification::getUnreadCount(BlurtFeed\Core\Auth::userId());
+
+    BlurtFeed\Core\Response::render('Admin', $html, [
+        'unread_notifications' => $unreadNotifications
+    ]);
+});
+
 // API routes - Blurt
 $router->post('/api/blurt/create', function() {
     BlurtFeed\Handlers\BlurtHandler::create();
@@ -206,6 +235,25 @@ $router->get('/api/reply/list', function() {
 
 $router->get('/api/reply/history', function() {
     BlurtFeed\Handlers\ReplyHandler::getEditHistory();
+});
+
+// API routes - Admin
+$router->post('/api/admin/send-verification', function() {
+    if (!BlurtFeed\Core\Auth::validateCsrf($_POST['csrf_token'] ?? '')) {
+        BlurtFeed\Core\Response::error('Invalid CSRF token', 403);
+    }
+
+    if (!BlurtFeed\Core\Auth::isAdmin()) {
+        BlurtFeed\Core\Response::error('Admin access required', 403);
+    }
+
+    $email = trim($_POST['email'] ?? '');
+    if (empty($email)) {
+        BlurtFeed\Core\Response::error('Email is required');
+    }
+
+    BlurtFeed\Core\Auth::sendEmailAuth($email);
+    BlurtFeed\Core\Response::success('Verification link sent to ' . $email);
 });
 
 // API routes - Auth & Reactions

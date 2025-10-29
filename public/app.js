@@ -19,6 +19,37 @@
         initializeCharacterCounters();
         initializeMediaPreviews();
         initializeSSE();
+        initializeAdminEmailForm();
+    }
+
+    // Admin email verification form
+    function initializeAdminEmailForm() {
+        const form = document.getElementById('admin-email-form');
+        if (!form) return;
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const formData = new FormData(form);
+
+            try {
+                const response = await fetch('/api/admin/send-verification', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    alert('Verification link sent! Check your email.');
+                } else {
+                    alert('Error: ' + (result.error || 'Failed to send verification link'));
+                }
+            } catch (error) {
+                console.error('Error sending verification:', error);
+                alert('Failed to send verification link');
+            }
+        });
     }
 
     // Form submission handler
