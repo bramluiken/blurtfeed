@@ -150,7 +150,8 @@
                 if (!postCard) return;
 
                 const contentDiv = postCard.querySelector('.post-card__content');
-                const currentContent = contentDiv.textContent.trim();
+                // Use raw content from data attribute to preserve markdown formatting
+                const currentContent = contentDiv.dataset.rawContent || contentDiv.textContent.trim();
 
                 // Create edit form
                 const editForm = document.createElement('form');

@@ -1,5 +1,7 @@
 <?php
 
+namespace BlurtFeed\Core;
+
 /**
  * Security Helper Class
  *

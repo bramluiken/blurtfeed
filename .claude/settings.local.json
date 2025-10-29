@@ -2,7 +2,9 @@
   "permissions": {
     "allow": [
       "Bash(ssh root@bramluiken.nl:*)",
-      "Bash(scp:*)"
+      "Bash(scp:*)",
+      "Bash(php -l:*)",
+      "Bash(php -r:*)"
     ],
     "deny": [],
     "ask": []

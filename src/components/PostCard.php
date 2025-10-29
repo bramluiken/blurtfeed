@@ -35,7 +35,7 @@ class PostCard {
             if ($mediaUrls) {
                 $mediaHtml = '<div class="post-media">';
                 foreach ($mediaUrls as $url) {
-                    $mediaHtml .= '<img src="' . htmlspecialchars($url) . '" alt="Media" loading="lazy">';
+                    $mediaHtml .= '<img src="' . Security::escapeAttribute($url) . '" alt="Media" loading="lazy">';
                 }
                 $mediaHtml .= '</div>';
             }
@@ -91,6 +91,8 @@ class PostCard {
         $postIdData = Security::escapeAttribute($post['id']);
         $authorName = Security::escapeHtml($post['author_name']);
 
+        $rawContent = Security::escapeAttribute($post['content']);
+
         return <<<HTML
 <article class="post-card post-card--{$type}" id="{$postId}" data-id="{$postIdData}">
     <div class="post-card__header">
@@ -101,7 +103,7 @@ class PostCard {
             <span class="timestamp">{$timestamp}{$editedLabel}</span>
         </div>
     </div>
-    <div class="post-card__content">
+    <div class="post-card__content" data-raw-content="{$rawContent}">
         {$content}
         {$mediaHtml}
     </div>
@@ -111,43 +113,79 @@ HTML;
     }
 
     private static function formatContent(string $content): string {
-        // Escape HTML first
+        // Step 1: Replace markdown patterns with unique placeholders BEFORE escaping
+        // This allows us to process markdown on raw content, then escape safely
+
+        $placeholders = [];
+        $counter = 0;
+
+        // Bold: **text** or __text__
+        $content = preg_replace_callback('/\*\*(.+?)\*\*/s', function($matches) use (&$placeholders, &$counter) {
+            $id = '___PLACEHOLDER_' . ($counter++) . '___';
+            $placeholders[$id] = ['tag' => 'strong', 'content' => $matches[1]];
+            return $id;
+        }, $content);
+
+        $content = preg_replace_callback('/__(.+?)__/s', function($matches) use (&$placeholders, &$counter) {
+            $id = '___PLACEHOLDER_' . ($counter++) . '___';
+            $placeholders[$id] = ['tag' => 'strong', 'content' => $matches[1]];
+            return $id;
+        }, $content);
+
+        // Italic: *text* or _text_ (but not if surrounded by word chars to avoid conflicts)
+        $content = preg_replace_callback('/(?<!\w)\*(.+?)\*(?!\w)/s', function($matches) use (&$placeholders, &$counter) {
+            $id = '___PLACEHOLDER_' . ($counter++) . '___';
+            $placeholders[$id] = ['tag' => 'em', 'content' => $matches[1]];
+            return $id;
+        }, $content);
+
+        $content = preg_replace_callback('/(?<!\w)_(.+?)_(?!\w)/s', function($matches) use (&$placeholders, &$counter) {
+            $id = '___PLACEHOLDER_' . ($counter++) . '___';
+            $placeholders[$id] = ['tag' => 'em', 'content' => $matches[1]];
+            return $id;
+        }, $content);
+
+        // Code: `text`
+        $content = preg_replace_callback('/`(.+?)`/s', function($matches) use (&$placeholders, &$counter) {
+            $id = '___PLACEHOLDER_' . ($counter++) . '___';
+            $placeholders[$id] = ['tag' => 'code', 'content' => $matches[1]];
+            return $id;
+        }, $content);
+
+        // Step 2: Escape ALL HTML in the content (including inside placeholders)
         $content = Security::escapeHtml($content);
 
-        // Convert markdown-style formatting
-        // Bold
-        $content = preg_replace('/\*\*(.+?)\*\*/', '<strong>$1</strong>', $content);
-        $content = preg_replace('/__(.+?)__/', '<strong>$1</strong>', $content);
+        // Step 3: Replace placeholders with properly formatted HTML
+        // The content inside tags is now escaped, but the tags themselves are safe HTML
+        foreach ($placeholders as $id => $data) {
+            $tag = $data['tag'];
+            $inner = Security::escapeHtml($data['content']);
+            $escapedId = Security::escapeHtml($id);
+            $content = str_replace($escapedId, "<{$tag}>{$inner}</{$tag}>", $content);
+        }
 
-        // Italic
-        $content = preg_replace('/\*(.+?)\*/', '<em>$1</em>', $content);
-        $content = preg_replace('/_(.+?)_/', '<em>$1</em>', $content);
-
-        // Code
-        $content = preg_replace('/`(.+?)`/', '<code>$1</code>', $content);
-
-        // Links (basic URL detection)
+        // Step 4: Process links (on escaped content - safe)
         $content = preg_replace(
-            '/(https?:\/\/[^\s]+)/',
+            '/(https?:\/\/[^\s<]+)/',
             '<a href="$1" target="_blank" rel="nofollow noopener">$1</a>',
             $content
         );
 
-        // Hashtags
+        // Step 5: Process hashtags (on escaped content - safe)
         $content = preg_replace(
             '/#(\w+)/',
             '<a href="/?hashtag=$1" class="hashtag">#$1</a>',
             $content
         );
 
-        // Mentions
+        // Step 6: Process mentions (on escaped content - safe)
         $content = preg_replace(
             '/@(\w+)/',
             '<a href="/?user=$1" class="mention">@$1</a>',
             $content
         );
 
-        // Line breaks
+        // Step 7: Convert line breaks
         $content = nl2br($content);
 
         return $content;
