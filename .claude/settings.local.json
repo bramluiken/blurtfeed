@@ -1,0 +1,11 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(curl:*)",
+      "Bash(ssh:*)",
+      "Bash(time curl:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

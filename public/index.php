@@ -19,7 +19,13 @@ spl_autoload_register(function ($class) {
     }
 
     $relativeClass = substr($class, $len);
-    $file = $baseDir . str_replace('\\', '/', $relativeClass) . '.php';
+    // Convert to lowercase for directory names (case-insensitive)
+    $parts = explode('\\', $relativeClass);
+    if (count($parts) > 1) {
+        $parts[0] = strtolower($parts[0]); // Lowercase the directory part
+    }
+    $relativeClass = implode('/', $parts);
+    $file = $baseDir . $relativeClass . '.php';
 
     if (file_exists($file)) {
         require $file;

@@ -110,18 +110,34 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION
                 ]);
 
-                $verificationToken = bin2hex(random_bytes(32));
+                // Create admin user as already verified
+                $stmt = $pdo->prepare(
+                    'INSERT INTO users (name, email, is_admin, is_verified) VALUES (?, ?, true, true) RETURNING id'
+                );
+                $stmt->execute([$name, $email]);
+                $userId = $stmt->fetchColumn();
+
+                // Create device token for auto-login
+                $deviceToken = bin2hex(random_bytes(32));
+                $userAgent = $_SERVER['HTTP_USER_AGENT'] ?? 'Installation Wizard';
 
                 $stmt = $pdo->prepare(
-                    'INSERT INTO users (name, email, is_admin, verification_token) VALUES (?, ?, true, ?)'
+                    'INSERT INTO device_tokens (token, user_id, user_agent) VALUES (?, ?, ?)'
                 );
-                $stmt->execute([$name, $email, $verificationToken]);
+                $stmt->execute([$deviceToken, $userId, $userAgent]);
+
+                // Set device token cookie for auto-login
+                $expire = time() + (365 * 10 * 24 * 60 * 60); // 10 years
+                setcookie('device_token', $deviceToken, [
+                    'expires' => $expire,
+                    'path' => '/',
+                    'httponly' => true,
+                    'secure' => isset($_SERVER['HTTPS']),
+                    'samesite' => 'Lax'
+                ]);
 
                 $_SESSION['admin_email'] = $email;
-                $_SESSION['verification_token'] = $verificationToken;
-
-                // Send verification email (in real setup)
-                $verificationLink = (isset($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'] . '?verify=' . $verificationToken;
+                $_SESSION['admin_id'] = $userId;
 
                 header('Location: ?step=config');
                 exit;
@@ -137,19 +153,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // Write config file
             $dbConfig = $_SESSION['db_config'];
 
+            // Escape values for safe PHP code generation
+            $escapedValues = [
+                'host' => addslashes($dbConfig['host']),
+                'database' => addslashes($dbConfig['database']),
+                'username' => addslashes($dbConfig['username']),
+                'password' => addslashes($dbConfig['password']),
+                'site_name' => addslashes($siteName),
+                'email_from' => addslashes($emailFrom)
+            ];
+
             $configContent = <<<PHP
 <?php
 
 return [
     'database' => [
-        'host' => '{$dbConfig['host']}',
+        'host' => '{$escapedValues['host']}',
         'port' => {$dbConfig['port']},
-        'database' => '{$dbConfig['database']}',
-        'username' => '{$dbConfig['username']}',
-        'password' => '{$dbConfig['password']}'
+        'database' => '{$escapedValues['database']}',
+        'username' => '{$escapedValues['username']}',
+        'password' => '{$escapedValues['password']}'
     ],
-    'site_name' => '{$siteName}',
-    'email_from' => '{$emailFrom}'
+    'site_name' => '{$escapedValues['site_name']}',
+    'email_from' => '{$escapedValues['email_from']}'
 ];
 PHP;
 
@@ -445,10 +471,8 @@ PHP;
             </div>
 
             <div class="info-box">
-                <?php if (isset($_SESSION['verification_token'])): ?>
-                    <p><strong>Important:</strong> Check your email (<?= htmlspecialchars($_SESSION['admin_email'] ?? '') ?>) for the verification link.</p>
-                    <p style="margin-top: 0.5rem;">Verification link: <code><?= (isset($_SERVER['HTTPS']) ? 'https' : 'http') . '://' . $_SERVER['HTTP_HOST'] . '?verify=' . $_SESSION['verification_token'] ?></code></p>
-                <?php endif; ?>
+                <p><strong>You're all set!</strong> Your admin account has been created and you're automatically logged in.</p>
+                <p style="margin-top: 0.5rem;">Click the button below to start using BlurtFeed.</p>
             </div>
 
             <a href="/" class="btn">Go to BlurtFeed</a>
