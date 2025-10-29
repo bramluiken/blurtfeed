@@ -70,6 +70,16 @@ class User {
     }
 
     public static function deleteUser(int $userId): void {
+        // Check if this is an admin
+        $user = self::findById($userId);
+        if ($user && $user['is_admin']) {
+            // Count total admins
+            $adminCount = Database::fetchOne('SELECT COUNT(*) as count FROM users WHERE is_admin = true');
+            if ($adminCount && $adminCount['count'] <= 1) {
+                throw new \Exception('Cannot delete the last admin');
+            }
+        }
+
         Database::delete('users', 'id = ?', [$userId]);
     }
 
@@ -81,7 +91,7 @@ class User {
         $blurts = Database::fetchAll(
             'SELECT id, content, media_urls, created_at, edited_at, \'blurt\' as type
              FROM blurts
-             WHERE user_id = ?
+             WHERE user_id = ? AND pending = FALSE
              ORDER BY created_at DESC
              LIMIT ?',
             [$userId, $limit]
@@ -90,7 +100,7 @@ class User {
         $replies = Database::fetchAll(
             'SELECT id, content, media_urls, created_at, edited_at, blurt_id, parent_reply_id, \'reply\' as type
              FROM replies
-             WHERE user_id = ? AND is_private = false
+             WHERE user_id = ? AND is_private = false AND pending = FALSE
              ORDER BY created_at DESC
              LIMIT ?',
             [$userId, $limit]

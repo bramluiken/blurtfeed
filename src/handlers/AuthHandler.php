@@ -7,6 +7,22 @@ use BlurtFeed\Core\Response;
 use BlurtFeed\Models\Reaction;
 
 class AuthHandler {
+    // Unified email authentication handler
+    public static function emailAuth(): void {
+        $token = $_GET['auth'] ?? $_GET['magic'] ?? '';
+
+        if (empty($token)) {
+            Response::error('Invalid authentication token');
+        }
+
+        if (Auth::verifyEmailAuth($token)) {
+            Response::redirect('/?logged_in=1');
+        } else {
+            Response::error('Invalid or expired link. Please request a new one.');
+        }
+    }
+
+    // Backward compatibility: old verification token format (from users table)
     public static function verify(): void {
         $token = $_GET['verify'] ?? '';
 
@@ -18,20 +34,6 @@ class AuthHandler {
             Response::redirect('/?verified=1');
         } else {
             Response::error('Invalid or expired verification token');
-        }
-    }
-
-    public static function magicLink(): void {
-        $token = $_GET['magic'] ?? '';
-
-        if (empty($token)) {
-            Response::error('Invalid magic link token');
-        }
-
-        if (Auth::verifyMagicLink($token)) {
-            Response::redirect('/?logged_in=1');
-        } else {
-            Response::error('Invalid or expired magic link');
         }
     }
 

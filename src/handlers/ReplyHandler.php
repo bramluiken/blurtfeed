@@ -45,27 +45,15 @@ class ReplyHandler {
             $existingUser = User::findByEmail($email);
 
             if ($existingUser) {
-                // Email already exists - require verification
-                if ($existingUser['is_verified']) {
-                    // Send magic link for verified users
-                    Auth::sendMagicLink($email);
-                    Response::error('This email is verified. A login link has been sent to your email.');
-                } else {
-                    // Email exists but unverified - queue the post for after verification
-                    // Create anonymous device token (not linked to user yet)
-                    $deviceToken = Auth::createAnonymousDeviceToken();
-
-                    // Queue the post
-                    self::queuePendingPost($deviceToken, $email, $name, $content, $blurtId, $parentReplyId, $isPrivate);
-
-                    // Resend verification email
-                    $token = $existingUser['verification_token'];
-                    $link = Auth::getBaseUrl() . '?verify=' . $token;
-                    Auth::sendEmail($email, 'Verify your email', "Click here to verify and publish your post: $link");
-
-                    Response::success('Your post will be published after you verify your email. Check your inbox!');
-                }
+                // Email already exists - send authentication link (24h expiry)
+                Auth::sendEmailAuth($email);
+                Response::error('A login link has been sent to your email. Click it to post from this device.');
             } else {
+                // Check IP-based rate limit for registration (5 per hour)
+                if (!Auth::checkIpRateLimit('registration', 5, 3600)) {
+                    Response::error('Too many registration attempts. Please try again later.', 429);
+                }
+
                 // Create new user
                 $userId = User::create($name, $email);
                 $user = User::findById($userId);
@@ -207,12 +195,6 @@ class ReplyHandler {
         return $uploadedFiles;
     }
 
-    private static function queuePendingPost(string $deviceToken, string $email, string $name, string $content, ?int $blurtId, ?int $parentReplyId, bool $isPrivate): void {
-        \BlurtFeed\Core\Database::query(
-            'INSERT INTO pending_posts (device_token, email, name, content, blurt_id, parent_reply_id, is_private) VALUES (?, ?, ?, ?, ?, ?, ?)',
-            [$deviceToken, $email, $name, $content, $blurtId, $parentReplyId, $isPrivate ? 't' : 'f']
-        );
-    }
 
     private static function checkRateLimit(string $action, int $userId, int $maxAttempts, int $windowSeconds): bool {
         $key = $action . '_' . $userId;

@@ -41,13 +41,22 @@ BlurtFeed\Core\Database::connect($config['database']);
 // Initialize auth
 BlurtFeed\Core\Auth::init();
 
-// Handle verification and magic links
+// Run periodic cleanup (1% of requests)
+BlurtFeed\Core\Auth::runPeriodicCleanup();
+
+// Handle email authentication (unified verification and login)
+if (isset($_GET['auth'])) {
+    BlurtFeed\Handlers\AuthHandler::emailAuth();
+}
+
+// Backward compatibility: old verification links
 if (isset($_GET['verify'])) {
     BlurtFeed\Handlers\AuthHandler::verify();
 }
 
+// Backward compatibility: old magic links
 if (isset($_GET['magic'])) {
-    BlurtFeed\Handlers\AuthHandler::magicLink();
+    BlurtFeed\Handlers\AuthHandler::emailAuth();
 }
 
 // Create router

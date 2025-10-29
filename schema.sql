@@ -23,7 +23,7 @@ CREATE TABLE users (
 CREATE INDEX idx_users_email ON users(email);
 CREATE INDEX idx_users_verified ON users(is_verified);
 
--- Device tokens: never-expiring authentication
+-- Device tokens: 1-year authentication
 CREATE TABLE device_tokens (
     token VARCHAR(64) PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
@@ -33,16 +33,17 @@ CREATE TABLE device_tokens (
 );
 
 CREATE INDEX idx_device_tokens_user ON device_tokens(user_id);
+CREATE INDEX idx_device_tokens_cleanup ON device_tokens(last_used_at);
 
--- Magic links: temporary tokens for passwordless login
-CREATE TABLE magic_links (
+-- Email auth tokens: unified verification and magic link tokens (24h expiry)
+CREATE TABLE email_auth_tokens (
     token VARCHAR(64) PRIMARY KEY,
     user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
     expires_at TIMESTAMPTZ NOT NULL,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
-CREATE INDEX idx_magic_links_expires ON magic_links(expires_at);
+CREATE INDEX idx_email_auth_tokens_expires ON email_auth_tokens(expires_at);
 
 -- Blurts: main posts (admin only)
 CREATE TABLE blurts (
@@ -51,12 +52,14 @@ CREATE TABLE blurts (
     content TEXT NOT NULL,
     media_urls TEXT[], -- Array of uploaded media paths
     is_pinned BOOLEAN DEFAULT FALSE,
+    pending BOOLEAN DEFAULT FALSE, -- Post pending verification
     edited_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ DEFAULT NOW()
 );
 
 CREATE INDEX idx_blurts_created ON blurts(created_at DESC);
 CREATE INDEX idx_blurts_pinned ON blurts(is_pinned, created_at DESC);
+CREATE INDEX idx_blurts_pending ON blurts(pending, user_id) WHERE pending = TRUE;
 
 -- Edit history for blurts
 CREATE TABLE blurt_edits (
@@ -75,6 +78,7 @@ CREATE TABLE replies (
     content TEXT NOT NULL,
     media_urls TEXT[],
     is_private BOOLEAN DEFAULT FALSE,
+    pending BOOLEAN DEFAULT FALSE, -- Post pending verification
     edited_at TIMESTAMPTZ,
     created_at TIMESTAMPTZ DEFAULT NOW(),
 
@@ -88,6 +92,7 @@ CREATE TABLE replies (
 CREATE INDEX idx_replies_blurt ON replies(blurt_id, created_at);
 CREATE INDEX idx_replies_private ON replies(is_private, created_at) WHERE is_private = TRUE;
 CREATE INDEX idx_replies_parent ON replies(parent_reply_id, created_at);
+CREATE INDEX idx_replies_pending ON replies(pending, user_id) WHERE pending = TRUE;
 
 -- Edit history for replies
 CREATE TABLE reply_edits (

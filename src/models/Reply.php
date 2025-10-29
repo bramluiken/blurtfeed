@@ -55,7 +55,7 @@ class Reply {
                     (SELECT COUNT(*) FROM reactions WHERE reply_id = r.id) as reaction_count
              FROM replies r
              JOIN users u ON u.id = r.user_id
-             WHERE r.id = ?',
+             WHERE r.id = ? AND r.pending = FALSE',
             [$id]
         );
     }
@@ -66,7 +66,7 @@ class Reply {
                     (SELECT COUNT(*) FROM reactions WHERE reply_id = r.id) as reaction_count
              FROM replies r
              JOIN users u ON u.id = r.user_id
-             WHERE r.blurt_id = ? AND r.parent_reply_id IS NULL
+             WHERE r.blurt_id = ? AND r.parent_reply_id IS NULL AND r.pending = FALSE
              ORDER BY r.created_at ASC
              LIMIT ?',
             [$blurtId, $limit]
@@ -79,7 +79,7 @@ class Reply {
                     (SELECT COUNT(*) FROM reactions WHERE reply_id = r.id) as reaction_count
              FROM replies r
              JOIN users u ON u.id = r.user_id
-             WHERE r.parent_reply_id = ?
+             WHERE r.parent_reply_id = ? AND r.pending = FALSE
              ORDER BY r.created_at ASC',
             [$parentReplyId]
         );
@@ -90,7 +90,7 @@ class Reply {
             'SELECT r.*, u.name as author_name, u.is_verified as author_verified, u.avatar_url as author_avatar
              FROM replies r
              JOIN users u ON u.id = r.user_id
-             WHERE r.is_private = true AND (r.user_id = ? OR ? IN (
+             WHERE r.is_private = true AND r.pending = FALSE AND (r.user_id = ? OR ? IN (
                  SELECT user_id FROM users WHERE is_admin = true
              ))
              ORDER BY r.created_at DESC

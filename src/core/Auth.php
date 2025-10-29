@@ -77,31 +77,8 @@ class Auth {
             [$token, $userId, $userAgent]
         );
 
-        // Set cookie for 10 years
-        $expire = time() + (365 * 10 * 24 * 60 * 60);
-        setcookie('device_token', $token, [
-            'expires' => $expire,
-            'path' => '/',
-            'httponly' => true,
-            'secure' => isset($_SERVER['HTTPS']),
-            'samesite' => 'Lax'
-        ]);
-
-        return $token;
-    }
-
-    public static function createAnonymousDeviceToken(): string {
-        $token = bin2hex(random_bytes(32));
-        $userAgent = $_SERVER['HTTP_USER_AGENT'] ?? 'Unknown';
-
-        // Create device token WITHOUT user_id (anonymous)
-        Database::query(
-            'INSERT INTO device_tokens (token, user_agent) VALUES (?, ?)',
-            [$token, $userAgent]
-        );
-
-        // Set cookie for 10 years
-        $expire = time() + (365 * 10 * 24 * 60 * 60);
+        // Set cookie for 1 year
+        $expire = time() + (365 * 24 * 60 * 60);
         setcookie('device_token', $token, [
             'expires' => $expire,
             'path' => '/',
@@ -141,7 +118,8 @@ class Auth {
         return true;
     }
 
-    public static function sendMagicLink(string $email): bool {
+    // Unified email authentication (replaces both verification and magic links)
+    public static function sendEmailAuth(string $email): bool {
         $user = Database::fetchOne('SELECT * FROM users WHERE email = ?', [$email]);
 
         if (!$user) {
@@ -150,38 +128,67 @@ class Auth {
 
         $token = bin2hex(random_bytes(32));
 
-        // Store in database with 15 minute expiration
+        // Store in database with 24 hour expiration
         Database::query(
-            'INSERT INTO magic_links (token, user_id, expires_at) VALUES (?, ?, NOW() + INTERVAL \'15 minutes\')',
+            'INSERT INTO email_auth_tokens (token, user_id, expires_at) VALUES (?, ?, NOW() + INTERVAL \'24 hours\')',
             [$token, $user['id']]
         );
 
-        $link = self::getBaseUrl() . '?magic=' . $token;
-        self::sendEmail($email, 'Login to BlurtFeed', "Click here to log in: $link");
+        $link = self::getBaseUrl() . '?auth=' . $token;
+        $subject = $user['is_verified'] ? 'Login to BlurtFeed' : 'Verify your email';
+        $message = "Click here to log in (link expires in 24 hours): $link";
+
+        self::sendEmail($email, $subject, $message);
 
         return true;
     }
 
-    public static function verifyMagicLink(string $token): bool {
-        // Fetch and delete the magic link token in one query
-        $magicLink = Database::fetchOne(
-            'DELETE FROM magic_links WHERE token = ? AND expires_at > NOW() RETURNING user_id',
+    public static function verifyEmailAuth(string $token): bool {
+        // Fetch and delete the auth token in one query (one-time use)
+        $authToken = Database::fetchOne(
+            'DELETE FROM email_auth_tokens WHERE token = ? AND expires_at > NOW() RETURNING user_id',
             [$token]
         );
 
-        if (!$magicLink) {
+        if (!$authToken) {
             return false;
         }
 
-        self::createDeviceToken($magicLink['user_id']);
-        self::$currentUser = Database::fetchOne('SELECT * FROM users WHERE id = ?', [$magicLink['user_id']]);
+        $userId = $authToken['user_id'];
+
+        // Mark user as verified if not already
+        Database::query(
+            'UPDATE users SET is_verified = true, verification_token = NULL WHERE id = ? AND is_verified = false',
+            [$userId]
+        );
+
+        // Create device token for this device
+        self::createDeviceToken($userId);
+        self::$currentUser = Database::fetchOne('SELECT * FROM users WHERE id = ?', [$userId]);
+
+        // Publish any pending posts for this user
+        self::publishPendingPosts($userId);
 
         return true;
     }
 
-    public static function cleanupExpiredMagicLinks(): void {
-        // Clean up expired magic links (can be called periodically)
-        Database::query('DELETE FROM magic_links WHERE expires_at < NOW()');
+    private static function publishPendingPosts(int $userId): void {
+        // Publish pending blurts
+        Database::query(
+            'UPDATE blurts SET pending = FALSE WHERE user_id = ? AND pending = TRUE',
+            [$userId]
+        );
+
+        // Publish pending replies
+        Database::query(
+            'UPDATE replies SET pending = FALSE WHERE user_id = ? AND pending = TRUE',
+            [$userId]
+        );
+    }
+
+    public static function cleanupExpiredAuthTokens(): void {
+        // Clean up expired auth tokens (called periodically)
+        Database::query('DELETE FROM email_auth_tokens WHERE expires_at < NOW()');
     }
 
     public static function getCsrfToken(): string {
@@ -189,11 +196,11 @@ class Auth {
     }
 
     private static function generateCsrfToken(string $deviceToken): string {
-        // Generate CSRF token from device token using HMAC
-        // This ensures the token is deterministic (same device = same CSRF token)
-        // but unpredictable without knowing the secret
+        // Generate CSRF token from device token using HMAC with 1-hour rotation
+        // Token includes timestamp (hourly window) for automatic rotation
         $secret = self::getCsrfSecret();
-        return hash_hmac('sha256', $deviceToken, $secret);
+        $timestamp = floor(time() / 3600); // 1-hour windows
+        return hash_hmac('sha256', $deviceToken . $timestamp, $secret);
     }
 
     private static function getCsrfSecret(): string {
@@ -213,7 +220,18 @@ class Auth {
     }
 
     public static function validateCsrf(string $token): bool {
-        return hash_equals(self::$csrfToken, $token);
+        // Accept current hour token
+        if (hash_equals(self::$csrfToken, $token)) {
+            return true;
+        }
+
+        // Also accept previous hour token (during transition period)
+        $deviceToken = $_COOKIE['device_token'] ?? '';
+        $secret = self::getCsrfSecret();
+        $previousTimestamp = floor(time() / 3600) - 1;
+        $previousToken = hash_hmac('sha256', $deviceToken . $previousTimestamp, $secret);
+
+        return hash_equals($previousToken, $token);
     }
 
     public static function sendEmail(string $to, string $subject, string $message): bool {
@@ -246,4 +264,65 @@ class Auth {
 
         self::$currentUser = null;
     }
+
+    // IP-based rate limiting for registration/authentication
+    public static function checkIpRateLimit(string $action, int $maxAttempts, int $windowSeconds): bool {
+        $ip = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
+        $key = $action . '_ip_' . $ip;
+
+        $limit = Database::fetchOne(
+            'SELECT * FROM rate_limits WHERE key = ?',
+            [$key]
+        );
+
+        if (!$limit) {
+            // First attempt - create record
+            Database::insert('rate_limits', [
+                'key' => $key,
+                'count' => 1,
+                'reset_at' => date('Y-m-d H:i:s', time() + $windowSeconds)
+            ]);
+            return true;
+        }
+
+        // Check if window has expired
+        if (strtotime($limit['reset_at']) < time()) {
+            // Reset the counter
+            Database::update('rate_limits', [
+                'count' => 1,
+                'reset_at' => date('Y-m-d H:i:s', time() + $windowSeconds)
+            ], 'key = :key', ['key' => $key]);
+            return true;
+        }
+
+        // Check if limit exceeded
+        if ($limit['count'] >= $maxAttempts) {
+            return false;
+        }
+
+        // Increment counter
+        Database::query(
+            'UPDATE rate_limits SET count = count + 1 WHERE key = ?',
+            [$key]
+        );
+        return true;
+    }
+
+    // Automatic cleanup functions (call periodically)
+    public static function runPeriodicCleanup(): void {
+        // Run cleanup on 1% of requests (probabilistic)
+        if (rand(1, 100) !== 1) {
+            return;
+        }
+
+        // Cleanup expired email auth tokens
+        Database::query('DELETE FROM email_auth_tokens WHERE expires_at < NOW()');
+
+        // Cleanup old rate limits (older than 1 day)
+        Database::query('DELETE FROM rate_limits WHERE reset_at < NOW() - INTERVAL \'1 day\'');
+
+        // Cleanup very old device tokens (unused for 2 years)
+        Database::query('DELETE FROM device_tokens WHERE last_used_at < NOW() - INTERVAL \'2 years\'');
+    }
 }
+

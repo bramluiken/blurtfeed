@@ -24,26 +24,27 @@ class Blurt {
     public static function findById(int $id): ?array {
         return Database::fetchOne(
             'SELECT b.*, u.name as author_name, u.is_verified as author_verified, u.is_admin as author_admin,
-                    (SELECT COUNT(*) FROM replies WHERE blurt_id = b.id) as reply_count,
+                    (SELECT COUNT(*) FROM replies WHERE blurt_id = b.id AND pending = FALSE) as reply_count,
                     (SELECT COUNT(*) FROM reactions WHERE blurt_id = b.id) as reaction_count
              FROM blurts b
              JOIN users u ON u.id = b.user_id
-             WHERE b.id = ?',
+             WHERE b.id = ? AND b.pending = FALSE',
             [$id]
         );
     }
 
     public static function getFeed(int $limit = 20, ?string $before = null): array {
         $sql = 'SELECT b.*, u.name as author_name, u.is_verified as author_verified, u.is_admin as author_admin, u.avatar_url as author_avatar,
-                       (SELECT COUNT(*) FROM replies WHERE blurt_id = b.id) as reply_count,
+                       (SELECT COUNT(*) FROM replies WHERE blurt_id = b.id AND pending = FALSE) as reply_count,
                        (SELECT COUNT(*) FROM reactions WHERE blurt_id = b.id) as reaction_count
                 FROM blurts b
-                JOIN users u ON u.id = b.user_id';
+                JOIN users u ON u.id = b.user_id
+                WHERE b.pending = FALSE';
 
         $params = [$limit];
 
         if ($before) {
-            $sql .= ' WHERE b.created_at < ?';
+            $sql .= ' AND b.created_at < ?';
             array_unshift($params, $before);
         }
 
@@ -55,11 +56,11 @@ class Blurt {
     public static function getPinned(): array {
         return Database::fetchAll(
             'SELECT b.*, u.name as author_name, u.is_verified as author_verified, u.is_admin as author_admin, u.avatar_url as author_avatar,
-                    (SELECT COUNT(*) FROM replies WHERE blurt_id = b.id) as reply_count,
+                    (SELECT COUNT(*) FROM replies WHERE blurt_id = b.id AND pending = FALSE) as reply_count,
                     (SELECT COUNT(*) FROM reactions WHERE blurt_id = b.id) as reaction_count
              FROM blurts b
              JOIN users u ON u.id = b.user_id
-             WHERE b.is_pinned = true
+             WHERE b.is_pinned = true AND b.pending = FALSE
              ORDER BY b.created_at DESC'
         );
     }
