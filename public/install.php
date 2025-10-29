@@ -40,6 +40,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION
                 ]);
 
+                // Test basic database operations
+                $pdo->exec("SET search_path TO public");
+
+                // Verify we can create objects
+                $testStmt = $pdo->query("SELECT current_database(), current_schema(), current_user");
+                $testResult = $testStmt->fetch(PDO::FETCH_NUM);
+
+                // Check PostgreSQL version
+                $versionStmt = $pdo->query("SHOW server_version");
+                $version = $versionStmt->fetchColumn();
+                $majorVersion = (int) explode('.', $version)[0];
+
+                if ($majorVersion < 12) {
+                    throw new Exception("PostgreSQL 12 or newer is required. You have version $version");
+                }
+
                 // Store config in state for next step
                 $state['db_config'] = $config;
                 $stateEncoded = base64_encode(json_encode($state));
@@ -51,6 +67,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 exit;
             } catch (PDOException $e) {
                 $error = 'Database connection failed: ' . $e->getMessage();
+                $error .= '<br><br><strong>Troubleshooting:</strong><ul>';
+                $error .= '<li>Verify the database name, username and password are correct</li>';
+                $error .= '<li>Ensure PostgreSQL is running on the specified host and port</li>';
+                $error .= '<li>Check that the database exists (you can create it with: <code>createdb ' . htmlspecialchars($config['database']) . '</code>)</li>';
+                $error .= '<li>Verify your user has sufficient privileges</li>';
+                $error .= '</ul>';
+            } catch (Exception $e) {
+                $error = $e->getMessage();
             }
             break;
 
@@ -74,13 +98,47 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION
                 ]);
 
-                // Read and execute schema
-                $schema = file_get_contents(__DIR__ . '/../schema.sql');
-                $pdo->exec($schema);
+                // Set search_path to public schema
+                $pdo->exec("SET search_path TO public");
 
-                // Insert meta
-                $stmt = $pdo->prepare("INSERT INTO _meta (key, value) VALUES ('installed', 'true')");
-                $stmt->execute();
+                // Check if tables already exist
+                $checkStmt = $pdo->query("SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_name = '_meta'");
+                $exists = $checkStmt->fetchColumn() > 0;
+
+                if ($exists) {
+                    throw new Exception('Database tables already exist. Please use a fresh database or manually drop existing tables.');
+                }
+
+                // Read schema file
+                $schema = file_get_contents(__DIR__ . '/../schema.sql');
+
+                // Remove comments
+                $schema = preg_replace('/^--.*$/m', '', $schema);
+
+                // Execute the entire schema as one transaction
+                // This is actually safer than splitting, as PostgreSQL handles dependencies
+                $pdo->beginTransaction();
+                try {
+                    // Execute the entire schema at once
+                    $pdo->exec($schema);
+
+                    // Insert meta
+                    $pdo->exec("INSERT INTO _meta (key, value) VALUES ('installed', 'true')");
+
+                    $pdo->commit();
+                } catch (Exception $e) {
+                    $pdo->rollBack();
+
+                    // Provide more detailed error information
+                    $errorMsg = $e->getMessage();
+
+                    // Try to extract table name from error
+                    if (preg_match('/relation "([^"]+)" does not exist/', $errorMsg, $matches)) {
+                        throw new Exception("Failed to create schema. Missing table: {$matches[1]}. Full error: " . $errorMsg);
+                    }
+
+                    throw new Exception('Failed to execute schema: ' . $errorMsg);
+                }
 
                 // Pass state to next step
                 $stateEncoded = base64_encode(json_encode($state));
@@ -90,6 +148,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 exit;
             } catch (Exception $e) {
                 $error = 'Database setup failed: ' . $e->getMessage();
+                // Add more helpful context
+                $error .= '<br><br><strong>Troubleshooting:</strong><ul>';
+                $error .= '<li>Ensure your PostgreSQL user has CREATE TABLE privileges</li>';
+                $error .= '<li>Verify the database exists and is empty</li>';
+                $error .= '<li>Check that you\'re using PostgreSQL 12 or newer</li>';
+                $error .= '</ul>';
             }
             break;
 
@@ -306,6 +370,24 @@ PHP;
             border-radius: 6px;
             margin-bottom: 1.5rem;
             border-left: 4px solid #c33;
+            line-height: 1.6;
+        }
+
+        .error ul {
+            margin-top: 1rem;
+            margin-left: 1.5rem;
+        }
+
+        .error li {
+            margin-bottom: 0.5rem;
+        }
+
+        .error code {
+            background: #fdd;
+            padding: 0.2rem 0.4rem;
+            border-radius: 3px;
+            font-family: monospace;
+            font-size: 0.9em;
         }
 
         .success {
