@@ -158,11 +158,14 @@
 </head>
 <body>
     <div class="container">
-        <h1>🧪 BlurtFeed Frontend Tests</h1>
-        <p class="subtitle">Zero-dependency JavaScript testing suite</p>
+        <h1>🧪 BlurtFeed Test Suite</h1>
+        <p class="subtitle">Zero-dependency testing: PHP backend, JavaScript unit tests, and E2E integration tests</p>
 
         <div class="test-controls">
-            <button onclick="runTests()">▶ Run All Tests</button>
+            <button onclick="runAllTests()">▶ Run All Tests</button>
+            <button onclick="runPhpTests()">🐘 PHP Tests</button>
+            <button onclick="runJsTests()">📦 JavaScript Tests</button>
+            <button onclick="runE2eTests()">🌐 E2E Tests</button>
             <button onclick="clearConsole()">🗑 Clear Console</button>
         </div>
 
@@ -195,11 +198,14 @@
     </div>
 
     <!-- Test Framework -->
-    <script src="test-framework.js"></script>
+    <script src="js/test-framework.js"></script>
 
     <!-- Unit Tests -->
-    <script src="unit/app-tests.js"></script>
-    <script src="unit/app-functional-tests.js"></script>
+    <script src="js/unit/app-tests.js"></script>
+    <script src="js/unit/app-functional-tests.js"></script>
+
+    <!-- E2E Tests -->
+    <script src="js/e2e/integration-tests.js"></script>
 
     <script>
         // Intercept console methods and display in custom console
@@ -220,8 +226,8 @@
 
             // If it's a styled console.log, just take the text without the styles
             if (typeof text === 'string') {
-                // Remove %c prefix if present
-                text = text.replace(/^%c/, '');
+                // Remove ALL %c prefixes (not just first one)
+                text = text.replace(/%c/g, '');
             } else if (typeof text === 'object') {
                 text = JSON.stringify(text, null, 2);
             }
@@ -233,7 +239,7 @@
                 addToConsole(text, 'console-error');
             } else if (text.includes('Error:')) {
                 addToConsole(text, 'console-error');
-            } else if (text.includes('Running Tests') || text.includes('Summary')) {
+            } else if (text.includes('Running Tests') || text.includes('Summary') || text.includes('PHP Tests')) {
                 addToConsole(text, 'console-bold console-info');
             } else {
                 addToConsole(text);
@@ -252,20 +258,7 @@
             document.getElementById('summary').classList.add('hidden');
         }
 
-        async function runTests() {
-            clearConsole();
-
-            // Create test framework instance
-            const framework = new TestFramework();
-
-            // Register all test suites
-            registerAppTests(framework);
-            registerFunctionalTests(framework);
-
-            // Run tests
-            const results = await framework.run();
-
-            // Update summary
+        function updateSummary(results) {
             document.getElementById('stat-total').textContent = results.total;
             document.getElementById('stat-passed').textContent = results.passed;
             document.getElementById('stat-failed').textContent = results.failed;
@@ -278,9 +271,139 @@
             document.getElementById('summary').classList.remove('hidden');
         }
 
+        async function runPhpTests() {
+            clearConsole();
+            console.log('🐘 Running PHP Backend Tests...\n');
+
+            try {
+                // Call JSON endpoint for structured results
+                const response = await fetch('/tests/run-backend-tests-json.php');
+                const data = await response.json();
+
+                // Display error if present
+                if (data.error) {
+                    console.log('ERROR: ' + data.error);
+                    console.log('');
+                }
+
+                // Display each test suite
+                data.suites.forEach(suite => {
+                    console.log(suite.name);
+                    suite.tests.forEach(test => {
+                        const icon = test.passed ? '✓' : '✗';
+                        console.log(`  ${icon} ${test.name}`);
+                    });
+                    console.log('');
+                });
+
+                // Update summary
+                updateSummary(data.summary);
+
+                // Show final status
+                if (data.success && data.summary.total > 0) {
+                    console.log('All PHP tests passed!');
+                } else if (data.summary.total === 0) {
+                    console.log('No tests were executed (check error above)');
+                } else {
+                    console.log(`${data.summary.failed} test(s) failed`);
+                }
+
+            } catch (error) {
+                console.error('Failed to run PHP tests: ' + error.message);
+            }
+        }
+
+        async function runJsTests() {
+            clearConsole();
+
+            // Create test framework instance
+            const framework = new TestFramework();
+
+            // Register JS unit tests only
+            registerAppTests(framework);
+            registerFunctionalTests(framework);
+
+            // Run tests
+            const results = await framework.run();
+            updateSummary(results);
+        }
+
+        async function runE2eTests() {
+            clearConsole();
+
+            // Create test framework instance
+            const framework = new TestFramework();
+
+            // Register E2E tests only
+            registerE2eTests(framework);
+
+            // Run tests
+            const results = await framework.run();
+            updateSummary(results);
+        }
+
+        async function runAllTests() {
+            clearConsole();
+
+            // 1. Run PHP tests
+            console.log('═══════════════════════════════════════');
+            console.log('🐘 Phase 1: PHP Backend Tests');
+            console.log('═══════════════════════════════════════\n');
+
+            const phpResponse = await fetch('/tests/run-backend-tests-json.php');
+            const phpResults = await phpResponse.json();
+
+            // Display PHP test results
+            if (phpResults.error) {
+                console.log('ERROR: ' + phpResults.error + '\n');
+            }
+
+            phpResults.suites.forEach(suite => {
+                console.log(suite.name);
+                suite.tests.forEach(test => {
+                    const icon = test.passed ? '✓' : '✗';
+                    console.log(`  ${icon} ${test.name}`);
+                });
+                console.log('');
+            });
+
+            // 2. Run JavaScript tests
+            console.log('\n═══════════════════════════════════════');
+            console.log('📦 Phase 2: JavaScript Unit Tests');
+            console.log('═══════════════════════════════════════\n');
+
+            const jsFramework = new TestFramework();
+            registerAppTests(jsFramework);
+            registerFunctionalTests(jsFramework);
+            const jsResults = await jsFramework.run();
+
+            // 3. Run E2E tests
+            console.log('\n═══════════════════════════════════════');
+            console.log('🌐 Phase 3: End-to-End Integration Tests');
+            console.log('═══════════════════════════════════════\n');
+
+            const e2eFramework = new TestFramework();
+            registerE2eTests(e2eFramework);
+            const e2eResults = await e2eFramework.run();
+
+            // Combined summary from all three test suites
+            const totalResults = {
+                total: phpResults.summary.total + jsResults.total + e2eResults.total,
+                passed: phpResults.summary.passed + jsResults.passed + e2eResults.passed,
+                failed: phpResults.summary.failed + jsResults.failed + e2eResults.failed
+            };
+
+            updateSummary(totalResults);
+        }
+
         // Auto-run on page load
         window.addEventListener('load', () => {
-            addToConsole('Test runner loaded. Click "Run All Tests" to begin.', 'console-info');
+            addToConsole('🧪 BlurtFeed Test Suite loaded', 'console-info');
+            addToConsole('Click a button above to run tests:', 'console-info');
+            addToConsole('  • Run All Tests - Complete test suite', '');
+            addToConsole('  • PHP Tests - Backend unit tests', '');
+            addToConsole('  • JavaScript Tests - Frontend unit tests', '');
+            addToConsole('  • E2E Tests - Integration tests\n', '');
         });
     </script>
 </body>

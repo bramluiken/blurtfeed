@@ -43,10 +43,10 @@ class Router {
         $pattern = '#^' . $pattern . '$#';
 
         if (preg_match($pattern, $path, $matches)) {
-            // Extract named parameters
+            // Extract named parameters as indexed array for call_user_func_array
             foreach ($matches as $key => $value) {
                 if (is_string($key)) {
-                    $params[$key] = $value;
+                    $params[] = $value;
                 }
             }
             return true;

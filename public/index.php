@@ -70,6 +70,29 @@ $router->get('/', function() {
     ]);
 });
 
+$router->get('/blurt/{id}', function($id) {
+    // Individual blurt page
+    $blurt = BlurtFeed\Models\Blurt::findById($id);
+
+    if (!$blurt) {
+        http_response_code(404);
+        echo "Blurt not found";
+        exit;
+    }
+
+    $unreadNotifications = 0;
+    if (BlurtFeed\Core\Auth::isAuthenticated()) {
+        $unreadNotifications = BlurtFeed\Components\Notification::getUnreadCount(BlurtFeed\Core\Auth::userId());
+    }
+
+    // Render single blurt
+    $blurtHtml = BlurtFeed\Components\Feed::render([$blurt]);
+
+    BlurtFeed\Core\Response::render('Blurt', $blurtHtml, [
+        'unread_notifications' => $unreadNotifications
+    ]);
+});
+
 $router->get('/logout', function() {
     BlurtFeed\Handlers\AuthHandler::logout();
 });

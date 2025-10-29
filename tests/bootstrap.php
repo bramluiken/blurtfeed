@@ -9,10 +9,18 @@
 error_reporting(E_ALL);
 ini_set('display_errors', 1);
 
+// Determine project root (tests can be in /tests or /public/tests)
+$testDir = __DIR__;
+$projectRoot = dirname(dirname($testDir)); // Go up two levels from tests directory
+if (basename(dirname($testDir)) !== 'public') {
+    // If not in public/tests, must be in /tests at root
+    $projectRoot = dirname($testDir);
+}
+
 // Autoloader
-spl_autoload_register(function ($class) {
+spl_autoload_register(function ($class) use ($projectRoot) {
     $prefix = 'BlurtFeed\\';
-    $baseDir = dirname(__DIR__) . '/src/';
+    $baseDir = $projectRoot . '/src/';
 
     $len = strlen($prefix);
     if (strncmp($prefix, $class, $len) !== 0) {
@@ -33,9 +41,10 @@ spl_autoload_register(function ($class) {
 });
 
 // Load configuration
-$configPath = dirname(__DIR__) . '/config.php';
+$configPath = $projectRoot . '/config.php';
 if (!file_exists($configPath)) {
-    die("ERROR: config.php not found. Please run the installer first.\n");
+    fwrite(STDERR, "ERROR: config.php not found. Please run the installer first.\n");
+    exit(1);
 }
 
 $GLOBALS['config'] = require $configPath;

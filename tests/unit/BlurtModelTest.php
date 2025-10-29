@@ -83,10 +83,12 @@ class BlurtModelTest {
 
     private static function testMentionExtraction(): array {
         try {
-            $mentionedUser = TestUtils::createTestUser('mentiontest');
+            // Create unique username to avoid duplicate key errors on repeated test runs
+            $uniqueName = 'mentiontest_' . uniqid();
+            $mentionedUser = TestUtils::createTestUser($uniqueName);
             $authorUser = TestUtils::createTestUser();
 
-            $blurtId = TestUtils::createTestBlurt($authorUser, 'Hey @mentiontest check this out');
+            $blurtId = TestUtils::createTestBlurt($authorUser, "Hey @{$uniqueName} check this out");
 
             $mentions = Database::fetchAll('SELECT * FROM mentions WHERE blurt_id = ?', [$blurtId]);
             TestUtils::assertEqual(1, count($mentions), 'One mention extracted');
