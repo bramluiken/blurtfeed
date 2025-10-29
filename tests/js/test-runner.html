@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>BlurtFeed Frontend Tests</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: #f5f5f5;
+            padding: 2rem;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            padding: 2rem;
+        }
+
+        h1 {
+            color: #333;
+            margin-bottom: 0.5rem;
+        }
+
+        .subtitle {
+            color: #666;
+            margin-bottom: 2rem;
+            font-size: 0.9rem;
+        }
+
+        .test-controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 2rem;
+            padding-bottom: 2rem;
+            border-bottom: 2px solid #eee;
+        }
+
+        button {
+            background: #0066cc;
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 8px;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        button:hover {
+            background: #0052a3;
+        }
+
+        button:active {
+            transform: translateY(1px);
+        }
+
+        #console {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 1.5rem;
+            border-radius: 8px;
+            font-family: 'Monaco', 'Menlo', 'Consolas', monospace;
+            font-size: 0.85rem;
+            line-height: 1.6;
+            max-height: 600px;
+            overflow-y: auto;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+
+        .console-line {
+            margin: 0.25rem 0;
+        }
+
+        .console-success {
+            color: #4ec9b0;
+        }
+
+        .console-error {
+            color: #f48771;
+        }
+
+        .console-info {
+            color: #569cd6;
+        }
+
+        .console-bold {
+            font-weight: bold;
+        }
+
+        .summary {
+            margin-top: 2rem;
+            padding: 1.5rem;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #0066cc;
+        }
+
+        .summary h2 {
+            color: #333;
+            margin-bottom: 1rem;
+        }
+
+        .summary-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .stat {
+            background: white;
+            padding: 1rem;
+            border-radius: 6px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-label {
+            color: #666;
+            font-size: 0.9rem;
+        }
+
+        .stat-passed .stat-value {
+            color: #28a745;
+        }
+
+        .stat-failed .stat-value {
+            color: #dc3545;
+        }
+
+        .stat-total .stat-value {
+            color: #0066cc;
+        }
+
+        .stat-rate .stat-value {
+            color: #17a2b8;
+        }
+
+        .hidden {
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🧪 BlurtFeed Frontend Tests</h1>
+        <p class="subtitle">Zero-dependency JavaScript testing suite</p>
+
+        <div class="test-controls">
+            <button onclick="runTests()">▶ Run All Tests</button>
+            <button onclick="clearConsole()">🗑 Clear Console</button>
+        </div>
+
+        <div id="console"></div>
+
+        <!-- Hidden test container for DOM manipulation -->
+        <div id="test-container" style="display: none;"></div>
+
+        <div id="summary" class="summary hidden">
+            <h2>Test Results Summary</h2>
+            <div class="summary-stats">
+                <div class="stat stat-total">
+                    <div class="stat-value" id="stat-total">0</div>
+                    <div class="stat-label">Total Tests</div>
+                </div>
+                <div class="stat stat-passed">
+                    <div class="stat-value" id="stat-passed">0</div>
+                    <div class="stat-label">Passed</div>
+                </div>
+                <div class="stat stat-failed">
+                    <div class="stat-value" id="stat-failed">0</div>
+                    <div class="stat-label">Failed</div>
+                </div>
+                <div class="stat stat-rate">
+                    <div class="stat-value" id="stat-rate">0%</div>
+                    <div class="stat-label">Success Rate</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Test Framework -->
+    <script src="test-framework.js"></script>
+
+    <!-- Unit Tests -->
+    <script src="unit/app-tests.js"></script>
+    <script src="unit/app-functional-tests.js"></script>
+
+    <script>
+        // Intercept console methods and display in custom console
+        const consoleEl = document.getElementById('console');
+        const originalConsole = { ...console };
+
+        function addToConsole(text, cssClass = '') {
+            const line = document.createElement('div');
+            line.className = 'console-line ' + cssClass;
+            line.textContent = text;
+            consoleEl.appendChild(line);
+            consoleEl.scrollTop = consoleEl.scrollHeight;
+        }
+
+        console.log = function(...args) {
+            // First arg might be a format string with %c, rest are CSS styles
+            let text = args[0];
+
+            // If it's a styled console.log, just take the text without the styles
+            if (typeof text === 'string') {
+                // Remove %c prefix if present
+                text = text.replace(/^%c/, '');
+            } else if (typeof text === 'object') {
+                text = JSON.stringify(text, null, 2);
+            }
+
+            // Parse styling hints from text
+            if (text.includes('✓')) {
+                addToConsole(text, 'console-success');
+            } else if (text.includes('✗')) {
+                addToConsole(text, 'console-error');
+            } else if (text.includes('Error:')) {
+                addToConsole(text, 'console-error');
+            } else if (text.includes('Running Tests') || text.includes('Summary')) {
+                addToConsole(text, 'console-bold console-info');
+            } else {
+                addToConsole(text);
+            }
+
+            originalConsole.log(...args);
+        };
+
+        console.error = function(...args) {
+            addToConsole('ERROR: ' + args.join(' '), 'console-error');
+            originalConsole.error(...args);
+        };
+
+        function clearConsole() {
+            consoleEl.innerHTML = '';
+            document.getElementById('summary').classList.add('hidden');
+        }
+
+        async function runTests() {
+            clearConsole();
+
+            // Create test framework instance
+            const framework = new TestFramework();
+
+            // Register all test suites
+            registerAppTests(framework);
+            registerFunctionalTests(framework);
+
+            // Run tests
+            const results = await framework.run();
+
+            // Update summary
+            document.getElementById('stat-total').textContent = results.total;
+            document.getElementById('stat-passed').textContent = results.passed;
+            document.getElementById('stat-failed').textContent = results.failed;
+
+            const rate = results.total > 0
+                ? Math.round((results.passed / results.total) * 100)
+                : 0;
+            document.getElementById('stat-rate').textContent = rate + '%';
+
+            document.getElementById('summary').classList.remove('hidden');
+        }
+
+        // Auto-run on page load
+        window.addEventListener('load', () => {
+            addToConsole('Test runner loaded. Click "Run All Tests" to begin.', 'console-info');
+        });
+    </script>
+</body>
+</html>
