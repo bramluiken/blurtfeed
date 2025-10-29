@@ -30,17 +30,23 @@ class Feed {
         $html .= '<div class="feed-posts">';
 
         foreach ($blurts as $blurt) {
-            $html .= '<div class="feed-item">';
+            // Blurt card (standalone card)
+            $html .= '<div class="blurt-card">';
             $html .= PostCard::render($blurt, ['type' => 'blurt']);
+            $html .= '</div>';
 
             if ($showReplies) {
+                // Replies section - contains both replies AND reply form (hidden by default)
                 $replies = Reply::getByBlurtId($blurt['id'], 3);
 
+                $html .= '<div class="replies-section hidden" id="replies-section-' . $blurt['id'] . '">';
+
+                // Replies container
                 if (!empty($replies)) {
-                    $html .= '<div class="replies" id="replies-' . $blurt['id'] . '">';
+                    $html .= '<div class="replies-container">';
 
                     foreach ($replies as $reply) {
-                        $html .= '<div class="reply-item">';
+                        $html .= '<div class="reply-card">';
                         $html .= PostCard::render($reply, ['type' => 'reply']);
                         $html .= '</div>';
                     }
@@ -53,20 +59,20 @@ class Feed {
                     $html .= '</div>';
                 }
 
-                // Reply form
-                $html .= '<div class="reply-form-container" id="reply-form-' . $blurt['id'] . '" style="display:none;">';
+                // Reply form card
+                $html .= '<div class="reply-form-card">';
                 $html .= ComposeForm::render([
                     'action' => '/api/reply/create',
                     'placeholder' => 'Write a reply...',
                     'submit_label' => 'Reply',
-                    'show_identity_fields' => !Auth::isVerified(),
+                    'show_identity_fields' => !Auth::isAuthenticated(),
                     'max_length' => 2000,
                     'blurt_id' => $blurt['id']
                 ]);
                 $html .= '</div>';
-            }
 
-            $html .= '</div>';
+                $html .= '</div>'; // replies-section
+            }
         }
 
         $html .= '</div>'; // feed-posts

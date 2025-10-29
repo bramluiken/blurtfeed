@@ -42,25 +42,24 @@
                         // Reload page to show new content
                         window.location.reload();
                     } else {
-                        alert(result.error || 'An error occurred');
+                        console.error('Form submission error:', result.error || 'An error occurred');
                     }
                 } catch (error) {
                     console.error('Form submission error:', error);
-                    alert('Failed to submit. Please try again.');
                 }
             }
         });
     }
 
-    // Reply buttons
+    // Reply buttons - toggles entire replies section (replies + reply form)
     function initializeReplyButtons() {
         document.addEventListener('click', (e) => {
             if (e.target.classList.contains('btn-reply')) {
                 const blurtId = e.target.dataset.id;
-                const replyForm = document.getElementById('reply-form-' + blurtId);
+                const repliesSection = document.getElementById('replies-section-' + blurtId);
 
-                if (replyForm) {
-                    replyForm.style.display = replyForm.style.display === 'none' ? 'block' : 'none';
+                if (repliesSection) {
+                    repliesSection.classList.toggle('hidden');
                 }
             }
         });
@@ -100,11 +99,10 @@
                         const newCount = result.data.reacted ? currentCount + 1 : currentCount - 1;
                         e.target.textContent = '❤️ ' + newCount;
                     } else {
-                        alert(result.error || 'Failed to react');
+                        console.error('Reaction error:', result.error || 'Failed to react');
                     }
                 } catch (error) {
                     console.error('Reaction error:', error);
-                    alert('Failed to react. Please try again.');
                 }
             }
         });
@@ -155,11 +153,10 @@
                         if (result.success) {
                             window.location.reload();
                         } else {
-                            alert(result.error || 'Failed to update');
+                            console.error('Update error:', result.error || 'Failed to update');
                         }
                     } catch (error) {
                         console.error('Update error:', error);
-                        alert('Failed to update. Please try again.');
                     }
                 });
 
@@ -203,14 +200,13 @@
                         // Remove post from DOM
                         const postCard = document.getElementById(type + '-' + id);
                         if (postCard) {
-                            postCard.closest('.feed-item, .reply-item').remove();
+                            postCard.closest('.blurt-card, .reply-card').remove();
                         }
                     } else {
-                        alert(result.error || 'Failed to delete');
+                        console.error('Delete error:', result.error || 'Failed to delete');
                     }
                 } catch (error) {
                     console.error('Delete error:', error);
-                    alert('Failed to delete. Please try again.');
                 }
             }
         });
@@ -237,11 +233,10 @@
                     if (result.success) {
                         window.location.reload();
                     } else {
-                        alert(result.error || 'Failed to pin/unpin');
+                        console.error('Pin error:', result.error || 'Failed to pin/unpin');
                     }
                 } catch (error) {
                     console.error('Pin error:', error);
-                    alert('Failed to pin/unpin. Please try again.');
                 }
             }
         });
@@ -256,14 +251,15 @@
                 const response = await fetch(`/api/reply/list?blurt_id=${blurtId}`);
                 const replies = await response.json();
 
-                const repliesContainer = document.getElementById('replies-' + blurtId);
+                const repliesSection = document.getElementById('replies-section-' + blurtId);
+                const repliesContainer = repliesSection?.querySelector('.replies-container');
 
                 if (repliesContainer) {
                     repliesContainer.innerHTML = '';
 
                     replies.forEach(reply => {
                         const replyDiv = document.createElement('div');
-                        replyDiv.className = 'reply-item';
+                        replyDiv.className = 'reply-card';
                         // Note: In a real implementation, you'd use a proper template or render function
                         replyDiv.innerHTML = `<div class="post-card post-card--reply">${reply.content}</div>`;
                         repliesContainer.appendChild(replyDiv);
@@ -273,7 +269,6 @@
                 e.target.remove();
             } catch (error) {
                 console.error('Load replies error:', error);
-                alert('Failed to load replies. Please try again.');
             }
         }
     });

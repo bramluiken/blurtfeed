@@ -27,10 +27,6 @@ class PostCard {
         $verifiedBadge = $post['author_verified'] ? '<span class="badge badge-verified">Verified</span>' : '<span class="badge badge-unverified">Unverified</span>';
         $adminBadge = ($post['author_admin'] ?? false) ? '<span class="badge badge-admin">Admin</span>' : '';
 
-        // Avatar
-        $avatarUrl = $post['author_avatar'] ?? '/uploads/default-avatar.png';
-        $avatar = '<img src="' . htmlspecialchars($avatarUrl) . '" alt="Avatar" class="avatar">';
-
         // Media
         $mediaHtml = '';
         if (!empty($post['media_urls'])) {
@@ -71,7 +67,15 @@ class PostCard {
 
             $editButton = $canEdit ? '<button class="btn-edit" data-id="' . $post['id'] . '" data-type="' . $type . '">Edit</button>' : '';
             $deleteButton = (Auth::isAdmin() || ($userId && $post['user_id'] == $userId)) ? '<button class="btn-delete" data-id="' . $post['id'] . '" data-type="' . $type . '">Delete</button>' : '';
-            $replyButton = $type === 'blurt' ? '<button class="btn-reply" data-id="' . $post['id'] . '">Reply</button>' : '';
+
+            // Reply button shows count
+            $replyButton = '';
+            if ($type === 'blurt') {
+                $replyCount = $post['reply_count'] ?? 0;
+                $replyText = $replyCount === 1 ? '1 reply' : $replyCount . ' replies';
+                $replyButton = '<button class="btn-reply" data-id="' . $post['id'] . '">' . $replyText . '</button>';
+            }
+
             $pinButton = '';
 
             if (Auth::isAdmin() && $type === 'blurt') {
@@ -82,18 +86,11 @@ class PostCard {
             $actionsHtml = '<div class="post-actions">' . $reactionHtml . $replyButton . $editButton . $deleteButton . $pinButton . '</div>';
         }
 
-        // Reply count for blurts
-        $replyCountHtml = '';
-        if ($type === 'blurt' && isset($post['reply_count']) && $post['reply_count'] > 0) {
-            $replyCountHtml = '<div class="reply-count">' . $post['reply_count'] . ' replies</div>';
-        }
-
         $postId = $type . '-' . $post['id'];
 
         return <<<HTML
 <article class="post-card post-card--{$type}" id="{$postId}" data-id="{$post['id']}">
     <div class="post-card__header">
-        {$avatar}
         <div class="post-card__meta">
             <span class="author-name">{$post['author_name']}</span>
             {$verifiedBadge}
@@ -105,7 +102,6 @@ class PostCard {
         {$content}
         {$mediaHtml}
     </div>
-    {$replyCountHtml}
     {$actionsHtml}
 </article>
 HTML;

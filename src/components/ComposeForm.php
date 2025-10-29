@@ -11,7 +11,7 @@ class ComposeForm {
         $submitLabel = $options['submit_label'] ?? 'Post';
         $showIdentityFields = $options['show_identity_fields'] ?? !Auth::isAuthenticated();
         $maxLength = $options['max_length'] ?? 5000;
-        $allowMedia = $options['allow_media'] ?? true;
+        $allowMedia = $options['allow_media'] ?? false;
         $blurtId = $options['blurt_id'] ?? null;
         $parentReplyId = $options['parent_reply_id'] ?? null;
         $isPrivate = $options['is_private'] ?? false;

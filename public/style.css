@@ -145,11 +145,59 @@ a:hover {
   font-size: 1.25rem;
 }
 
-.feed-item {
+/* Feed Posts - owns all vertical spacing */
+.feed-posts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+/* Blurt Card - standalone card */
+.blurt-card {
   background: var(--color-bg-primary);
   border-radius: var(--border-radius);
   box-shadow: var(--box-shadow);
   overflow: hidden;
+}
+
+/* Replies Section - contains replies + reply form, hidden by default */
+.replies-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+/* Replies Container - holds the list of reply cards */
+.replies-container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  margin-left: var(--spacing-xl);
+}
+
+/* Reply Card - indented card */
+.reply-card {
+  background: var(--color-bg-primary);
+  border-radius: var(--border-radius);
+  box-shadow: var(--box-shadow);
+  overflow: hidden;
+}
+
+/* Reply Form Card - indented card */
+.reply-form-card {
+  background: var(--color-bg-primary);
+  border-radius: var(--border-radius);
+  box-shadow: var(--box-shadow);
+  overflow: hidden;
+  padding: var(--spacing-lg);
+  margin-left: var(--spacing-xl);
+}
+
+/* Show more button */
+.btn-show-more {
+  width: 100%;
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
 }
 
 /* Post Card */
@@ -157,28 +205,15 @@ a:hover {
   padding: var(--spacing-lg);
 }
 
-.post-card--reply {
-  margin-left: var(--spacing-xl);
-  border-left: 2px solid var(--color-border);
-}
-
 .post-card__header {
-  display: flex;
-  gap: var(--spacing-md);
   margin-bottom: var(--spacing-md);
-  align-items: flex-start;
-}
-
-.avatar {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  object-fit: cover;
-  flex-shrink: 0;
 }
 
 .post-card__meta {
-  flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--spacing-sm);
 }
 
 .author-name {
@@ -190,6 +225,7 @@ a:hover {
 .timestamp {
   color: var(--color-text-secondary);
   font-size: 0.875rem;
+  margin-left: auto;
 }
 
 .edited-label {
@@ -317,11 +353,6 @@ a:hover {
   font-weight: 600;
 }
 
-.reply-count {
-  color: var(--color-text-secondary);
-  font-size: 0.875rem;
-  padding: var(--spacing-sm) 0;
-}
 
 /* Buttons */
 button, .btn {
@@ -361,13 +392,6 @@ button:hover, .btn:hover {
 .btn-pin:hover {
   background: var(--color-warning);
   color: white;
-}
-
-.btn-show-more {
-  width: 100%;
-  margin-top: var(--spacing-md);
-  background: var(--color-bg-secondary);
-  color: var(--color-text-primary);
 }
 
 .btn-primary {
@@ -436,25 +460,6 @@ button:hover, .btn:hover {
   justify-content: flex-end;
 }
 
-/* Replies */
-.replies {
-  border-top: 1px solid var(--color-border);
-  padding-top: var(--spacing-md);
-}
-
-.reply-item {
-  border-bottom: 1px solid var(--color-border);
-}
-
-.reply-item:last-child {
-  border-bottom: none;
-}
-
-.reply-form-container {
-  padding: var(--spacing-md);
-  border-top: 1px solid var(--color-border);
-  background: var(--color-bg-secondary);
-}
 
 /* Notifications */
 .notifications-page {
@@ -481,12 +486,6 @@ button:hover, .btn:hover {
   background: rgba(0, 123, 255, 0.05);
 }
 
-.notification-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  object-fit: cover;
-}
 
 .notification-content {
   flex: 1;
@@ -551,18 +550,9 @@ button:hover, .btn:hover {
     font-size: 0.875rem;
   }
 
-  .post-card--reply {
+  .replies-container,
+  .reply-form-card {
     margin-left: var(--spacing-md);
-  }
-
-  .avatar {
-    width: 36px;
-    height: 36px;
-  }
-
-  .post-card__header {
-    flex-direction: column;
-    gap: var(--spacing-sm);
   }
 
   .notification {
