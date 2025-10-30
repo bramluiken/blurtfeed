@@ -41,11 +41,10 @@ return [
     // PORTRAIT SETTINGS
     // ========================================
     'portrait' => [
-        'photo_url' => 'https://placebear.com/200/300',  // Three-quarter portrait (2:3 ratio)
-        'circle_size' => '120px',           // Size of the circle
-        'portrait_height' => '180px',       // Height of the three-quarter portrait (1.5x circle)
-        'top_margin' => '80px',             // Top margin (must be >= overflow_top)
-        'overflow_top' => '60px',           // How much the portrait extends above the circle
+        'photo_url' => 'https://placebear.com/200/300',  // Three-quarter portrait URL
+        'photo_width' => '200',             // Actual width of the photo in pixels
+        'photo_height' => '300',            // Actual height of the photo in pixels
+        'avatar_size' => '120',             // Circle size in pixels (rest is auto-calculated)
     ],
 
     // ========================================

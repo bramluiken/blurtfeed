@@ -41,11 +41,10 @@ return [
     // PORTRAIT SETTINGS
     // ========================================
     'portrait' => [
-        'photo_url' => 'https://placebear.com/200/300',  // Three-quarter portrait (2:3 ratio)
-        'circle_size' => '120px',           // Grootte van de cirkel
-        'portrait_height' => '180px',       // Hoogte van het three-quarter portret (1.5x circle)
-        'top_margin' => '80px',             // Ruimte bovenaan (moet >= overflow_top zijn)
-        'overflow_top' => '60px',           // Hoeveel het portret boven de cirkel uitsteekt
+        'photo_url' => 'https://placebear.com/200/300',  // Three-quarter portrait URL
+        'photo_width' => '200',             // Werkelijke breedte van de foto in pixels
+        'photo_height' => '300',            // Werkelijke hoogte van de foto in pixels
+        'avatar_size' => '120',             // Grootte van de cirkel in pixels (rest wordt automatisch berekend)
     ],
 
     // ========================================

@@ -73,10 +73,44 @@ class Response {
         // Get profile info and settings from lang
         $profilePhoto = __('portrait.photo_url');
         $profileBio = __('site.bio');
-        $circleSize = __('portrait.circle_size');
-        $portraitHeight = __('portrait.portrait_height');
-        $topMargin = __('portrait.top_margin');
-        $overflowTop = __('portrait.overflow_top');
+
+        // Get photo dimensions and avatar settings
+        $photoWidthActual = (int) __('portrait.photo_width');
+        $photoHeightActual = (int) __('portrait.photo_height');
+        $avatarSize = (int) __('portrait.avatar_size');
+
+        // Calculate aspect ratio from actual photo dimensions
+        $aspectRatio = $photoWidthActual / $photoHeightActual;
+
+        // Circle diameter = avatar size (the main setting)
+        $circleDiameter = $avatarSize;
+        $radius = $circleDiameter / 2;
+
+        // Calculate display height from avatar size and aspect ratio
+        // Display width = avatar size, so display height = avatar size / aspect ratio
+        $displayHeightPx = round($avatarSize / $aspectRatio);
+
+        // Rectangle height = display height - radius (top part above the circle)
+        $rectHeight = $displayHeightPx - $radius;
+
+        // Circle center Y = where rectangle ends (so circle is at bottom)
+        $circleY = $rectHeight;
+
+        // How much the portrait overflows above the card
+        $overflowTopPx = round($displayHeightPx - $circleDiameter);
+
+        // Profile card padding (--spacing-lg = 1.5rem = 24px)
+        $cardPaddingPx = 24;
+
+        // Top margin = overflow - card padding (so photo extends above card frame)
+        $topMarginPx = max($overflowTopPx - $cardPaddingPx, 0);
+
+        // Format values for CSS
+        $circleSize = $circleDiameter . 'px';
+        $portraitHeight = $displayHeightPx . 'px';
+        $topMargin = $topMarginPx . 'px';
+        $overflowTop = $overflowTopPx . 'px';
+        $photoWidth = $avatarSize;
 
         // Build navigation items
         $navItems = '';
@@ -103,11 +137,9 @@ class Response {
     <svg width="0" height="0" style="position: absolute;">
         <defs>
             <clipPath id="portrait-clip">
-                <!-- Portrait is 180px high from 200x300 source = 120px wide, circle is 120px diameter (60px radius) -->
-                <!-- Rectangle: from top (0) to where circle starts (120px) -->
-                <rect x="0" y="0" width="120" height="120" />
-                <!-- Circle: centered at 120px from top, radius 60px -->
-                <circle cx="60" cy="120" r="60" />
+                <!-- Dynamically calculated from portrait settings -->
+                <rect x="0" y="0" width="{$photoWidth}" height="{$rectHeight}" />
+                <circle cx="{$radius}" cy="{$circleY}" r="{$radius}" />
             </clipPath>
         </defs>
     </svg>
