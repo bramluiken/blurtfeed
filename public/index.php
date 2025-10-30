@@ -148,16 +148,11 @@ $router->get('/profile', function() {
     $posts = BlurtFeed\Models\User::getUserPosts($user['id']);
     $deviceTokens = BlurtFeed\Models\User::getDeviceTokens($user['id']);
 
+    $nameClass = $user['is_admin'] ? 'admin-name' : '';
+
     $html = '<div class="profile-page">';
-    $html .= '<h2>' . BlurtFeed\Core\Security::escapeHtml($user['name']) . '</h2>';
+    $html .= '<h2 class="' . $nameClass . '">' . BlurtFeed\Core\Security::escapeHtml($user['name']) . '</h2>';
     $html .= '<p>' . BlurtFeed\Core\Lang::get('ui.email_label') . BlurtFeed\Core\Security::escapeHtml($user['email']) . '</p>';
-    $statusText = $user['is_verified'] ? BlurtFeed\Core\Lang::get('ui.status_verified') : BlurtFeed\Core\Lang::get('ui.status_unverified');
-    $html .= '<p>' . BlurtFeed\Core\Lang::get('ui.status_label') . $statusText . '</p>';
-
-    if ($user['is_admin']) {
-        $html .= '<p><span class="badge badge-admin">' . BlurtFeed\Core\Lang::get('ui.badge_admin') . '</span></p>';
-    }
-
     $html .= '<h3>' . BlurtFeed\Core\Lang::get('ui.your_posts') . '</h3>';
 
     foreach ($posts as $post) {
@@ -175,11 +170,10 @@ $router->get('/profile', function() {
 });
 
 $router->get('/admin', function() {
-    if (!BlurtFeed\Core\Auth::isAdmin()) {
+    // If already logged in, redirect to home (this page is only for requesting verification from a new device)
+    if (BlurtFeed\Core\Auth::isAuthenticated()) {
         BlurtFeed\Core\Response::redirect('/');
     }
-
-    $user = BlurtFeed\Core\Auth::user();
 
     $html = '<div class="admin-page">';
     $html .= '<h2>' . BlurtFeed\Core\Lang::get('ui.admin_panel') . '</h2>';
@@ -189,17 +183,15 @@ $router->get('/admin', function() {
     $html .= '<p>' . BlurtFeed\Core\Lang::get('ui.admin_verify_description') . '</p>';
     $html .= '<form id="admin-email-form">';
     $html .= '<input type="hidden" name="csrf_token" value="' . BlurtFeed\Core\Auth::getCsrfToken() . '">';
-    $html .= '<input type="email" name="email" value="' . BlurtFeed\Core\Security::escapeAttribute($user['email']) . '" readonly>';
+    $html .= '<input type="email" name="email" placeholder="admin@example.com" required>';
     $html .= '<button type="submit">' . BlurtFeed\Core\Lang::get('ui.send') . '</button>';
     $html .= '</form>';
     $html .= '</div>';
 
     $html .= '</div>';
 
-    $unreadNotifications = BlurtFeed\Components\Notification::getUnreadCount(BlurtFeed\Core\Auth::userId());
-
     BlurtFeed\Core\Response::render(BlurtFeed\Core\Lang::get('page.admin'), $html, [
-        'unread_notifications' => $unreadNotifications
+        'unread_notifications' => 0
     ]);
 });
 
@@ -251,13 +243,19 @@ $router->post('/api/admin/send-verification', function() {
         BlurtFeed\Core\Response::error('Invalid CSRF token', 403);
     }
 
-    if (!BlurtFeed\Core\Auth::isAdmin()) {
-        BlurtFeed\Core\Response::error('Admin access required', 403);
-    }
-
     $email = trim($_POST['email'] ?? '');
     if (empty($email)) {
         BlurtFeed\Core\Response::error('Email is required');
+    }
+
+    // Check if this email belongs to an admin user
+    $user = BlurtFeed\Core\Database::fetchOne(
+        'SELECT id, is_admin FROM users WHERE email = ?',
+        [$email]
+    );
+
+    if (!$user || !$user['is_admin']) {
+        BlurtFeed\Core\Response::error('This email is not registered as an admin', 403);
     }
 
     BlurtFeed\Core\Auth::sendEmailAuth($email);

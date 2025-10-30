@@ -92,18 +92,13 @@ HTML;
             $notificationsText = __('nav.notifications');
             $profileText = __('nav.profile');
 
+            $logoutText = __('nav.logout');
+
             $html .= <<<HTML
                 <a href="/notifications">$notificationsText $badge</a>
                 <a href="/profile">$userName</a>
+                <a href="/logout">$logoutText</a>
 HTML;
-
-            if ($user['is_admin']) {
-                $adminText = __('nav.admin');
-                $html .= "<a href=\"/admin\">$adminText</a>";
-            }
-
-            $logoutText = __('nav.logout');
-            $html .= "<a href=\"/logout\">$logoutText</a>";
         }
 
         $html .= <<<HTML

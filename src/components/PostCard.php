@@ -25,9 +25,8 @@ class PostCard {
         $timestamp = self::formatTimestamp($post['created_at']);
         $editedLabel = $post['edited_at'] ? ' <span class="edited-label">' . __('ui.badge_edited') . '</span>' : '';
 
-        // Author badge
-        $verifiedBadge = $post['author_verified'] ? '<span class="badge badge-verified">' . __('ui.badge_verified') . '</span>' : '<span class="badge badge-unverified">' . __('ui.badge_unverified') . '</span>';
-        $adminBadge = ($post['author_admin'] ?? false) ? '<span class="badge badge-admin">' . __('ui.badge_admin') . '</span>' : '';
+        // Admin styling for author name
+        $authorClass = ($post['author_admin'] ?? false) ? 'author-name author-admin' : 'author-name';
 
         // Media
         $mediaHtml = '';
@@ -99,9 +98,7 @@ class PostCard {
 <article class="post-card post-card--{$type}" id="{$postId}" data-id="{$postIdData}">
     <div class="post-card__header">
         <div class="post-card__meta">
-            <span class="author-name">{$authorName}</span>
-            {$verifiedBadge}
-            {$adminBadge}
+            <span class="{$authorClass}">{$authorName}</span>
             <span class="timestamp">{$timestamp}{$editedLabel}</span>
         </div>
     </div>
