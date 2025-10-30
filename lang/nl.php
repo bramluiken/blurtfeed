@@ -21,8 +21,9 @@ return [
     // ========================================
     'nav' => [
         'feed' => 'Feed',
+        'messages' => 'Berichten',
         'notifications' => 'Meldingen',
-        'profile' => 'Profiel',
+        'identity' => 'Identiteit',
         'admin' => 'Beheer',
         'logout' => 'Uitloggen',
     ],
@@ -34,7 +35,8 @@ return [
         'feed' => 'Feed',
         'blurt' => 'Blurt',
         'notifications' => 'Meldingen',
-        'profile' => 'Profiel',
+        'messages' => 'Berichten',
+        'profile' => 'Identiteit',
         'admin' => 'Beheer',
         'site_name' => 'BlurtFeed',
     ],
@@ -87,15 +89,18 @@ return [
         'reply_plural' => ':count reacties',
         'show_more_replies' => 'Toon :count meer reacties',
 
-        // Profile
-        'email_label' => 'E-mail: ',
-        'status_label' => 'Status: ',
-        'status_verified' => 'Geverifieerd',
-        'status_unverified' => 'Niet geverifieerd',
-
         // Admin sectie
         'admin_verify_title' => 'E-mail verifiëren voor nieuw apparaat',
         'admin_verify_description' => 'Verstuur een verificatielink om je account vanaf een ander apparaat te gebruiken.',
+
+        // Berichten (Private Messages)
+        'send_message' => 'Verstuur bericht',
+        'message_placeholder' => 'Schrijf je bericht...',
+        'no_messages' => 'Nog geen berichten',
+
+        // Identiteit
+        'save_identity' => 'Opslaan',
+        'email_change_warning' => 'Als je je e-mailadres wijzigt, ontvang je een verificatielink op je nieuwe adres en word je uitgelogd.',
     ],
 
     // ========================================

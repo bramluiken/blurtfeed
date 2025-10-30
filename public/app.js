@@ -20,6 +20,7 @@
         initializeMediaPreviews();
         initializeSSE();
         initializeAdminEmailForm();
+        initializeIdentityForm();
     }
 
     // Admin email verification form
@@ -48,6 +49,42 @@
             } catch (error) {
                 console.error('Error sending verification:', error);
                 alert('Failed to send verification link');
+            }
+        });
+    }
+
+    // Identity form
+    function initializeIdentityForm() {
+        const form = document.getElementById('identity-form');
+        if (!form) return;
+
+        form.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const formData = new FormData(form);
+
+            try {
+                const response = await fetch('/api/user/update-identity', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    alert(result.message || 'Identiteit succesvol bijgewerkt!');
+                    // If email changed, user will be logged out, redirect to home
+                    if (result.message.includes('verification')) {
+                        window.location.href = '/';
+                    } else {
+                        location.reload();
+                    }
+                } else {
+                    alert('Fout: ' + (result.error || 'Kon identiteit niet bijwerken'));
+                }
+            } catch (error) {
+                console.error('Error updating identity:', error);
+                alert('Er is een fout opgetreden bij het bijwerken van je identiteit');
             }
         });
     }

@@ -29,10 +29,10 @@ class Response {
         self::json(['error' => $message], $statusCode);
     }
 
-    public static function success(string $message, mixed $data = null): void {
+    public static function success(string $message, mixed ...$data): void {
         $response = ['success' => true, 'message' => $message];
-        if ($data !== null) {
-            $response['data'] = $data;
+        if (!empty($data)) {
+            $response['data'] = $data[0];
         }
         self::json($response);
     }
@@ -87,18 +87,17 @@ class Response {
 HTML;
 
         if ($user) {
-            $userName = Security::escapeHtml($user['name']);
             $unreadCount = (int)($data['unread_notifications'] ?? 0);
             $badge = $unreadCount > 0 ? "<span class=\"badge\">$unreadCount</span>" : '';
 
             $notificationsText = __('nav.notifications');
-            $profileText = __('nav.profile');
+            $identityText = __('nav.identity');
 
             $logoutText = __('nav.logout');
 
             $html .= <<<HTML
                 <a href="/notifications">$notificationsText $badge</a>
-                <a href="/profile">$userName</a>
+                <a href="/profile">$identityText</a>
                 <a href="/logout">$logoutText</a>
 HTML;
         }

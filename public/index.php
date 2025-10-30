@@ -144,11 +144,6 @@ $router->get('/messages', function() {
     $user = $isAuthenticated ? BlurtFeed\Core\Auth::user() : null;
 
     $html = '<div class="messages-page">';
-    $html .= '<h2>' . BlurtFeed\Core\Lang::get('ui.messages_title') . '</h2>';
-
-    // Compose form (show identity fields for guests)
-    $html .= '<div class="compose-section">';
-    $html .= '<h3>' . BlurtFeed\Core\Lang::get('ui.new_message') . '</h3>';
     $html .= BlurtFeed\Components\ComposeForm::render([
         'action' => '/api/reply/create',
         'placeholder' => BlurtFeed\Core\Lang::get('ui.message_placeholder'),
@@ -158,7 +153,6 @@ $router->get('/messages', function() {
         'allow_media' => true,
         'is_private' => true
     ]);
-    $html .= '</div>';
 
     // Messages list (only for authenticated users)
     if ($isAuthenticated) {
@@ -193,14 +187,27 @@ $router->get('/profile', function() {
     }
 
     $user = BlurtFeed\Core\Auth::user();
+    $csrfToken = BlurtFeed\Core\Auth::getCsrfToken();
     $posts = BlurtFeed\Models\User::getUserPosts($user['id']);
-    $deviceTokens = BlurtFeed\Models\User::getDeviceTokens($user['id']);
-
-    $nameClass = $user['is_admin'] ? 'admin-name' : '';
 
     $html = '<div class="profile-page">';
-    $html .= '<h2 class="' . $nameClass . '">' . BlurtFeed\Core\Security::escapeHtml($user['name']) . '</h2>';
-    $html .= '<p>' . BlurtFeed\Core\Lang::get('ui.email_label') . BlurtFeed\Core\Security::escapeHtml($user['email']) . '</p>';
+    $html .= '<form id="identity-form" class="identity-form">';
+    $html .= '<input type="hidden" name="csrf_token" value="' . $csrfToken . '">';
+
+    $html .= '<div class="form-group">';
+    $html .= '<label for="name">' . BlurtFeed\Core\Lang::get('ui.label_name') . '</label>';
+    $html .= '<input type="text" id="name" name="name" value="' . BlurtFeed\Core\Security::escapeAttribute($user['name']) . '" required maxlength="255">';
+    $html .= '</div>';
+
+    $html .= '<div class="form-group">';
+    $html .= '<label for="email">' . BlurtFeed\Core\Lang::get('ui.label_email') . '</label>';
+    $html .= '<input type="email" id="email" name="email" value="' . BlurtFeed\Core\Security::escapeAttribute($user['email']) . '" required>';
+    $html .= '<small>' . BlurtFeed\Core\Lang::get('ui.email_change_warning') . '</small>';
+    $html .= '</div>';
+
+    $html .= '<button type="submit" class="btn btn-primary">' . BlurtFeed\Core\Lang::get('ui.save_identity') . '</button>';
+    $html .= '</form>';
+
     $html .= '<h3>' . BlurtFeed\Core\Lang::get('ui.your_posts') . '</h3>';
 
     foreach ($posts as $post) {
@@ -285,6 +292,69 @@ $router->get('/api/reply/history', function() {
     BlurtFeed\Handlers\ReplyHandler::getEditHistory();
 });
 
+
+// API routes - User
+$router->post('/api/user/update-identity', function() {
+    if (!BlurtFeed\Core\Auth::isAuthenticated()) {
+        BlurtFeed\Core\Response::error('Unauthorized', 401);
+    }
+
+    if (!BlurtFeed\Core\Auth::validateCsrf($_POST['csrf_token'] ?? '')) {
+        BlurtFeed\Core\Response::error('Invalid CSRF token', 403);
+    }
+
+    $name = trim($_POST['name'] ?? '');
+    $email = trim($_POST['email'] ?? '');
+
+    // Validate using existing Security methods
+    if (empty($name)) {
+        BlurtFeed\Core\Response::error('Name is required');
+    }
+
+    if (!BlurtFeed\Core\Security::validateLength($name, 1, 255)) {
+        BlurtFeed\Core\Response::error('Name too long (max 255 characters)');
+    }
+
+    if (empty($email)) {
+        BlurtFeed\Core\Response::error('Email is required');
+    }
+
+    if (!BlurtFeed\Core\Security::validateEmail($email)) {
+        BlurtFeed\Core\Response::error('Invalid email address');
+    }
+
+    $userId = BlurtFeed\Core\Auth::userId();
+    $currentUser = BlurtFeed\Core\Auth::user();
+
+    // Update name always
+    BlurtFeed\Core\Database::update('users', ['name' => $name], 'id = :id', ['id' => $userId]);
+
+    // If email changed, send verification and log out
+    if ($email !== $currentUser['email']) {
+        // Check if email already exists
+        $existingUser = BlurtFeed\Core\Database::fetchOne(
+            'SELECT id FROM users WHERE email = ? AND id != ?',
+            [$email, $userId]
+        );
+
+        if ($existingUser) {
+            BlurtFeed\Core\Response::error('This email is already in use');
+        }
+
+        // Update email
+        BlurtFeed\Core\Database::update('users', ['email' => $email], 'id = :id', ['id' => $userId]);
+
+        // Send verification to new email
+        BlurtFeed\Core\Auth::sendEmailAuth($email);
+
+        // Log out current session
+        BlurtFeed\Core\Auth::logout();
+
+        BlurtFeed\Core\Response::success('Identity updated. A verification link has been sent to your new email address.');
+    }
+
+    BlurtFeed\Core\Response::success('Identity updated successfully');
+});
 // API routes - Admin
 $router->post('/api/admin/send-verification', function() {
     if (!BlurtFeed\Core\Auth::validateCsrf($_POST['csrf_token'] ?? '')) {

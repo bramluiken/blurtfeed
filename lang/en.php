@@ -21,8 +21,9 @@ return [
     // ========================================
     'nav' => [
         'feed' => 'Feed',
+        'messages' => 'Messages',
         'notifications' => 'Notifications',
-        'profile' => 'Profile',
+        'identity' => 'Identity',
         'admin' => 'Admin',
         'logout' => 'Logout',
     ],
@@ -34,7 +35,7 @@ return [
         'feed' => 'Feed',
         'blurt' => 'Blurt',
         'notifications' => 'Notifications',
-        'profile' => 'Profile',
+        'messages' => 'Messages',
         'admin' => 'Admin',
         'site_name' => 'BlurtFeed',
     ],
@@ -87,15 +88,18 @@ return [
         'reply_plural' => ':count replies',
         'show_more_replies' => 'Show :count more replies',
 
-        // Profile
-        'email_label' => 'Email: ',
-        'status_label' => 'Status: ',
-        'status_verified' => 'Verified',
-        'status_unverified' => 'Unverified',
-
         // Admin section
         'admin_verify_title' => 'Verify Email for New Device',
         'admin_verify_description' => 'Send a verification link to access your account from another device.',
+
+        // Messages (Private Messages)
+        'send_message' => 'Send Message',
+        'message_placeholder' => 'Write your message...',
+        'no_messages' => 'No messages yet',
+
+        // Identity
+        'save_identity' => 'Save',
+        'email_change_warning' => 'If you change your email address, you will receive a verification link at your new address and will be logged out.',
     ],
 
     // ========================================
