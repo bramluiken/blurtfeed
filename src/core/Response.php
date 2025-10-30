@@ -29,10 +29,10 @@ class Response {
         self::json(['error' => $message], $statusCode);
     }
 
-    public static function success(string $message, mixed ...$data): void {
+    public static function success(string $message, array $data = []): void {
         $response = ['success' => true, 'message' => $message];
         if (!empty($data)) {
-            $response['data'] = $data[0];
+            $response['data'] = $data;
         }
         self::json($response);
     }
@@ -91,7 +91,7 @@ HTML;
             $logoutText = __('nav.logout');
 
             $html .= <<<HTML
-                <a href="/profile">$identityText</a>
+                <a href="/identity">$identityText</a>
                 <a href="/logout">$logoutText</a>
 HTML;
         }

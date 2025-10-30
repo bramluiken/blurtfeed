@@ -36,6 +36,7 @@ return [
         'blurt' => 'Blurt',
         'notifications' => 'Notifications',
         'messages' => 'Messages',
+        'identity' => 'Identity',
         'admin' => 'Admin',
         'site_name' => 'BlurtFeed',
     ],

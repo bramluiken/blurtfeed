@@ -2,6 +2,11 @@
 
 // BlurtFeed - Main Entry Point
 
+// Enable error reporting for debugging
+error_reporting(E_ALL);
+ini_set('display_errors', 1);
+ini_set('display_startup_errors', 1);
+
 // Check if installed
 if (!file_exists(__DIR__ . '/../config.php')) {
     header('Location: /install.php');
@@ -184,7 +189,7 @@ $router->get('/messages', function() {
     ]);
 });
 
-$router->get('/profile', function() {
+$router->get('/identity', function() {
     if (!BlurtFeed\Core\Auth::isAuthenticated()) {
         BlurtFeed\Core\Response::redirect('/');
     }
@@ -193,8 +198,10 @@ $router->get('/profile', function() {
     $csrfToken = BlurtFeed\Core\Auth::getCsrfToken();
     $posts = BlurtFeed\Models\User::getUserPosts($user['id']);
 
-    $html = '<div class="profile-page">';
-    $html .= '<form id="identity-form" class="identity-form">';
+    $html = '<div class="identity-page">';
+
+    $html .= '<div class="compose-section">';
+    $html .= '<form id="identity-form" class="compose-form">';
     $html .= '<input type="hidden" name="csrf_token" value="' . $csrfToken . '">';
 
     $html .= '<div class="form-group">';
@@ -205,24 +212,29 @@ $router->get('/profile', function() {
     $html .= '<div class="form-group">';
     $html .= '<label for="email">' . BlurtFeed\Core\Lang::get('ui.label_email') . '</label>';
     $html .= '<input type="email" id="email" name="email" value="' . BlurtFeed\Core\Security::escapeAttribute($user['email']) . '" required>';
-    $html .= '<small>' . BlurtFeed\Core\Lang::get('ui.email_change_warning') . '</small>';
     $html .= '</div>';
 
     $html .= '<button type="submit" class="btn btn-primary">' . BlurtFeed\Core\Lang::get('ui.save_identity') . '</button>';
     $html .= '</form>';
+    $html .= '</div>';
 
     $html .= '<h3>' . BlurtFeed\Core\Lang::get('ui.your_posts') . '</h3>';
 
+    $html .= '<div class="feed-posts">';
     foreach ($posts as $post) {
         $type = $post['type'] ?? 'blurt';
+        $cardClass = $type === 'blurt' ? 'blurt-card' : 'reply-card';
+        $html .= "<div class=\"{$cardClass}\">";
         $html .= BlurtFeed\Components\PostCard::render($post, ['type' => $type]);
+        $html .= '</div>';
     }
+    $html .= '</div>';
 
     $html .= '</div>';
 
     $unreadNotifications = BlurtFeed\Components\Notification::getUnreadCount(BlurtFeed\Core\Auth::userId());
 
-    BlurtFeed\Core\Response::render(BlurtFeed\Core\Lang::get('page.profile'), $html, [
+    BlurtFeed\Core\Response::render(BlurtFeed\Core\Lang::get('page.identity'), $html, [
         'unread_notifications' => $unreadNotifications
     ]);
 });

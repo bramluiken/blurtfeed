@@ -101,19 +101,21 @@ class User {
 
     public static function getUserPosts(int $userId, int $limit = 50): array {
         $blurts = Database::fetchAll(
-            'SELECT id, content, media_urls, created_at, edited_at, \'blurt\' as type
-             FROM blurts
-             WHERE user_id = ? AND pending = FALSE
-             ORDER BY created_at DESC
+            'SELECT b.id, b.content, b.media_urls, b.created_at, b.edited_at, u.name as author_name, \'blurt\' as type
+             FROM blurts b
+             JOIN users u ON b.user_id = u.id
+             WHERE b.user_id = ? AND b.pending = FALSE
+             ORDER BY b.created_at DESC
              LIMIT ?',
             [$userId, $limit]
         );
 
         $replies = Database::fetchAll(
-            'SELECT id, content, media_urls, created_at, edited_at, blurt_id, parent_reply_id, \'reply\' as type
-             FROM replies
-             WHERE user_id = ? AND is_private = false AND pending = FALSE
-             ORDER BY created_at DESC
+            'SELECT r.id, r.content, r.media_urls, r.created_at, r.edited_at, r.blurt_id, r.parent_reply_id, u.name as author_name, \'reply\' as type
+             FROM replies r
+             JOIN users u ON r.user_id = u.id
+             WHERE r.user_id = ? AND r.is_private = false AND r.pending = FALSE
+             ORDER BY r.created_at DESC
              LIMIT ?',
             [$userId, $limit]
         );
