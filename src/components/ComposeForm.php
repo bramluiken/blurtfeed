@@ -73,7 +73,7 @@ HTML;
     </div>
     {$mediaFieldHtml}
     <div class="form-actions">
-        <button type="submit" class="btn btn-primary">{$submitLabel}</button>
+        <button type="submit" class="btn">{$submitLabel}</button>
     </div>
 </form>
 HTML;

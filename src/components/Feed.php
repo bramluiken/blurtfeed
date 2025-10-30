@@ -18,7 +18,7 @@ class Feed {
         // Show compose form for admins
         if ($showComposeForm && Auth::isAdmin()) {
             $html .= '<div class="compose-section">';
-            $html .= '<h2>' . __('ui.new_blurt') . '</h2>';
+            $html .= '<h3>' . __('ui.new_blurt') . '</h3>';
             $html .= ComposeForm::render([
                 'action' => '/api/blurt/create',
                 'placeholder' => __('ui.placeholder_blurt'),
@@ -113,12 +113,17 @@ class Feed {
         );
 
         $html = '<div class="hashtag-feed">';
-        $html .= '<h2>' . __('hashtag.title_prefix') . Security::escapeHtml($hashtag) . '</h2>';
+        $html .= '<h2 class="section-header">' . __('hashtag.title_prefix') . Security::escapeHtml($hashtag) . '</h2>';
 
+        $html .= '<div class="feed-posts">';
         foreach ($posts as $post) {
             $type = $post['post_type'];
+            $cardClass = $type === 'blurt' ? 'blurt-card' : 'reply-card';
+            $html .= '<div class="' . $cardClass . '">';
             $html .= PostCard::render($post, ['type' => $type]);
+            $html .= '</div>';
         }
+        $html .= '</div>';
 
         $html .= '</div>';
 

@@ -1,5 +1,9 @@
 /* BlurtFeed Styles */
 
+/* ============================================================================
+   CSS VARIABLES
+   ============================================================================ */
+
 :root {
   /* Colors */
   --color-bg-primary: #ffffff;
@@ -46,7 +50,10 @@
   }
 }
 
-/* Reset & Base */
+/* ============================================================================
+   RESET & BASE
+   ============================================================================ */
+
 * {
   margin: 0;
   padding: 0;
@@ -71,6 +78,10 @@ a:hover {
   color: var(--color-accent-hover);
   text-decoration: underline;
 }
+
+/* ============================================================================
+   LAYOUT
+   ============================================================================ */
 
 /* Header */
 .site-header {
@@ -126,56 +137,29 @@ a:hover {
   padding: var(--spacing-xl) var(--spacing-md);
 }
 
-/* Feed */
-.feed {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-lg);
-}
+/* ============================================================================
+   COMPONENTS - CARDS
+   ============================================================================ */
 
-.compose-section {
+/* Base card component */
+.card {
   background: var(--color-bg-primary);
   padding: var(--spacing-lg);
   border-radius: var(--border-radius);
   box-shadow: var(--box-shadow);
 }
 
-.compose-section h2 {
-  margin-bottom: var(--spacing-md);
-  font-size: 1.25rem;
+.card--compact {
+  padding: var(--spacing-md);
 }
 
-/* Feed Posts - owns all vertical spacing */
-.feed-posts {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-lg);
-}
-
-/* Blurt Card - standalone card */
-.blurt-card {
-  background: var(--color-bg-primary);
-  border-radius: var(--border-radius);
-  box-shadow: var(--box-shadow);
+.card--no-padding {
+  padding: 0;
   overflow: hidden;
 }
 
-/* Replies Section - contains replies + reply form, hidden by default */
-.replies-section {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-md);
-}
-
-/* Replies Container - holds the list of reply cards */
-.replies-container {
-  display: flex;
-  flex-direction: column;
-  gap: var(--spacing-md);
-  margin-left: var(--spacing-xl);
-}
-
-/* Reply Card - indented card */
+/* Post card wrapper - standalone card */
+.blurt-card,
 .reply-card {
   background: var(--color-bg-primary);
   border-radius: var(--border-radius);
@@ -183,7 +167,7 @@ a:hover {
   overflow: hidden;
 }
 
-/* Reply Form Card - indented card */
+/* Reply form card - indented card */
 .reply-form-card {
   background: var(--color-bg-primary);
   border-radius: var(--border-radius);
@@ -193,14 +177,7 @@ a:hover {
   margin-left: var(--spacing-xl);
 }
 
-/* Show more button */
-.btn-show-more {
-  width: 100%;
-  background: var(--color-bg-secondary);
-  color: var(--color-text-primary);
-}
-
-/* Post Card */
+/* Post Card Content */
 .post-card {
   padding: var(--spacing-lg);
 }
@@ -222,6 +199,11 @@ a:hover {
   margin-right: var(--spacing-sm);
 }
 
+.author-admin {
+  color: var(--color-accent);
+  font-weight: 600;
+}
+
 .timestamp {
   color: var(--color-text-secondary);
   font-size: 0.875rem;
@@ -232,32 +214,6 @@ a:hover {
   color: var(--color-text-secondary);
   font-size: 0.875rem;
   font-style: italic;
-}
-
-/* Badges */
-.badge {
-  display: inline-block;
-  padding: var(--spacing-xs) var(--spacing-sm);
-  border-radius: 4px;
-  font-size: 0.75rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  margin-left: var(--spacing-xs);
-}
-
-.badge-verified {
-  background: var(--color-success);
-  color: white;
-}
-
-.badge-unverified {
-  background: var(--color-text-secondary);
-  color: white;
-}
-
-.badge-admin {
-  background: var(--color-accent);
-  color: white;
 }
 
 /* Post Content */
@@ -353,9 +309,41 @@ a:hover {
   font-weight: 600;
 }
 
+/* ============================================================================
+   COMPONENTS - BADGES
+   ============================================================================ */
 
-/* Buttons */
-button, .btn {
+.badge {
+  display: inline-block;
+  padding: var(--spacing-xs) var(--spacing-sm);
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  margin-left: var(--spacing-xs);
+}
+
+.badge-verified {
+  background: var(--color-success);
+  color: white;
+}
+
+.badge-unverified {
+  background: var(--color-text-secondary);
+  color: white;
+}
+
+.badge-admin {
+  background: var(--color-accent);
+  color: white;
+}
+
+/* ============================================================================
+   COMPONENTS - BUTTONS
+   ============================================================================ */
+
+button,
+.btn {
   background: var(--color-accent);
   color: white;
   border: none;
@@ -368,37 +356,56 @@ button, .btn {
   font-family: inherit;
 }
 
-button:hover, .btn:hover {
+button:hover,
+.btn:hover {
   background: var(--color-accent-hover);
   text-decoration: none;
 }
 
-.btn-reply, .btn-edit, .btn-delete, .btn-pin {
+/* Button variants */
+.btn--secondary {
   background: transparent;
   color: var(--color-text-secondary);
   padding: var(--spacing-xs) var(--spacing-sm);
 }
 
-.btn-reply:hover, .btn-edit:hover {
+.btn--secondary:hover {
   background: var(--color-bg-secondary);
   color: var(--color-text-primary);
 }
 
-.btn-delete:hover {
+.btn--danger {
+  background: transparent;
+  color: var(--color-text-secondary);
+  padding: var(--spacing-xs) var(--spacing-sm);
+}
+
+.btn--danger:hover {
   background: var(--color-danger);
   color: white;
 }
 
-.btn-pin:hover {
+.btn--warning {
+  background: transparent;
+  color: var(--color-text-secondary);
+  padding: var(--spacing-xs) var(--spacing-sm);
+}
+
+.btn--warning:hover {
   background: var(--color-warning);
   color: white;
 }
 
-.btn-primary {
-  background: var(--color-accent);
+.btn-show-more {
+  width: 100%;
+  background: var(--color-bg-secondary);
+  color: var(--color-text-primary);
 }
 
-/* Forms */
+/* ============================================================================
+   COMPONENTS - FORMS
+   ============================================================================ */
+
 .compose-form {
   display: flex;
   flex-direction: column;
@@ -442,6 +449,11 @@ button:hover, .btn:hover {
   min-height: 100px;
 }
 
+.form-group small {
+  font-size: 0.75rem;
+  color: var(--color-text-secondary);
+}
+
 .character-count {
   font-size: 0.75rem;
   color: var(--color-text-secondary);
@@ -460,14 +472,70 @@ button:hover, .btn:hover {
   justify-content: flex-end;
 }
 
+/* Form modifiers */
+.form--align-right button[type="submit"] {
+  align-self: flex-end;
+}
 
-/* Notifications */
-.notifications-page {
+/* ============================================================================
+   COMPONENTS - SECTIONS
+   ============================================================================ */
+
+/* Compose section - card with form */
+.compose-section {
   background: var(--color-bg-primary);
   padding: var(--spacing-lg);
   border-radius: var(--border-radius);
   box-shadow: var(--box-shadow);
 }
+
+.compose-section h2,
+.compose-section h3 {
+  margin-bottom: var(--spacing-md);
+  font-size: 1.25rem;
+}
+
+/* Section header */
+.section-header {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+/* ============================================================================
+   COMPONENTS - FEED
+   ============================================================================ */
+
+.feed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+/* Feed Posts - owns all vertical spacing */
+.feed-posts {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
+}
+
+/* Replies Section - contains replies + reply form, hidden by default */
+.replies-section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+}
+
+/* Replies Container - holds the list of reply cards */
+.replies-container {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-md);
+  margin-left: var(--spacing-xl);
+}
+
+/* ============================================================================
+   COMPONENTS - NOTIFICATIONS
+   ============================================================================ */
 
 .notification {
   display: flex;
@@ -485,7 +553,6 @@ button:hover, .btn:hover {
 .notification--unread {
   background: rgba(0, 123, 255, 0.05);
 }
-
 
 .notification-content {
   flex: 1;
@@ -509,75 +576,36 @@ button:hover, .btn:hover {
   text-decoration: none;
 }
 
-.empty-state {
-  text-align: center;
-  color: var(--color-text-secondary);
-  padding: var(--spacing-xl);
-}
+/* ============================================================================
+   PAGES
+   ============================================================================ */
 
-/* Profile */
+/* Identity Page */
 .identity-page {
   display: flex;
   flex-direction: column;
   gap: var(--spacing-lg);
 }
 
-.identity-page h3 {
-  margin: 0;
-  font-size: 1.25rem;
+/* Messages Page */
+.messages-page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
 }
 
-#identity-form button[type="submit"] {
-  align-self: flex-end;
+.messages-list {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spacing-lg);
 }
 
-/* Responsive */
-@media (max-width: 768px) {
-  .site-header .container {
-    flex-direction: column;
-    gap: var(--spacing-md);
-    align-items: flex-start;
-  }
-
-  .site-nav {
-    width: 100%;
-    justify-content: space-around;
-    font-size: 0.875rem;
-  }
-
-  .replies-container,
-  .reply-form-card {
-    margin-left: var(--spacing-md);
-  }
-
-  .notification {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-}
-
-/* Loading */
-.loading {
-  text-align: center;
-  padding: var(--spacing-xl);
-  color: var(--color-text-secondary);
-}
-
-/* Utility Classes */
-.hidden {
-  display: none !important;
-}
-
-.text-muted {
-  color: var(--color-text-secondary);
-}
-
-.text-success {
-  color: var(--color-success);
-}
-
-.text-danger {
-  color: var(--color-danger);
+/* Notifications Page */
+.notifications-page {
+  background: var(--color-bg-primary);
+  padding: var(--spacing-lg);
+  border-radius: var(--border-radius);
+  box-shadow: var(--box-shadow);
 }
 
 /* Admin Page */
@@ -588,9 +616,9 @@ button:hover, .btn:hover {
 }
 
 .admin-email-box {
-  background: var(--color-surface);
+  background: var(--color-bg-primary);
   border: 1px solid var(--color-border);
-  border-radius: 12px;
+  border-radius: var(--border-radius);
   padding: 2rem;
 }
 
@@ -613,38 +641,88 @@ button:hover, .btn:hover {
 .admin-email-box input[type="email"] {
   padding: 0.75rem;
   border: 1px solid var(--color-border);
-  border-radius: 8px;
+  border-radius: var(--border-radius);
   font-size: 1rem;
-  background: var(--color-bg);
+  background: var(--color-bg-primary);
   color: var(--color-text-primary);
 }
 
 .admin-email-box input[readonly] {
-  background: var(--color-surface);
+  background: var(--color-bg-secondary);
   cursor: default;
 }
 
 .admin-email-box button {
   padding: 0.75rem 1.5rem;
-  background: var(--color-primary);
+  background: var(--color-accent);
   color: white;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--border-radius);
   font-size: 1rem;
   cursor: pointer;
   font-weight: 500;
 }
 
 .admin-email-box button:hover {
-  opacity: 0.9;
+  background: var(--color-accent-hover);
 }
 
-/* Admin name styling */
-.author-admin {
-  color: var(--color-accent);
-  font-weight: 600;
+/* ============================================================================
+   UTILITIES
+   ============================================================================ */
+
+.hidden {
+  display: none !important;
 }
 
-.admin-name {
-  color: var(--color-accent);
+.text-muted {
+  color: var(--color-text-secondary);
+}
+
+.text-success {
+  color: var(--color-success);
+}
+
+.text-danger {
+  color: var(--color-danger);
+}
+
+.empty-state {
+  text-align: center;
+  color: var(--color-text-secondary);
+  padding: var(--spacing-xl);
+}
+
+.loading {
+  text-align: center;
+  padding: var(--spacing-xl);
+  color: var(--color-text-secondary);
+}
+
+/* ============================================================================
+   RESPONSIVE
+   ============================================================================ */
+
+@media (max-width: 768px) {
+  .site-header .container {
+    flex-direction: column;
+    gap: var(--spacing-md);
+    align-items: flex-start;
+  }
+
+  .site-nav {
+    width: 100%;
+    justify-content: space-around;
+    font-size: 0.875rem;
+  }
+
+  .replies-container,
+  .reply-form-card {
+    margin-left: var(--spacing-md);
+  }
+
+  .notification {
+    flex-direction: column;
+    align-items: flex-start;
+  }
 }

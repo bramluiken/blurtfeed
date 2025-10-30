@@ -67,22 +67,22 @@ class PostCard {
                 }
             }
 
-            $editButton = $canEdit ? '<button class="btn-edit" data-id="' . Security::escapeAttribute($post['id']) . '" data-type="' . Security::escapeAttribute($type) . '">' . __('ui.edit') . '</button>' : '';
-            $deleteButton = (Auth::isAdmin() || ($userId && $post['user_id'] == $userId)) ? '<button class="btn-delete" data-id="' . Security::escapeAttribute($post['id']) . '" data-type="' . Security::escapeAttribute($type) . '">' . __('ui.delete') . '</button>' : '';
+            $editButton = $canEdit ? '<button class="btn btn--secondary" data-id="' . Security::escapeAttribute($post['id']) . '" data-type="' . Security::escapeAttribute($type) . '">' . __('ui.edit') . '</button>' : '';
+            $deleteButton = (Auth::isAdmin() || ($userId && $post['user_id'] == $userId)) ? '<button class="btn btn--danger" data-id="' . Security::escapeAttribute($post['id']) . '" data-type="' . Security::escapeAttribute($type) . '">' . __('ui.delete') . '</button>' : '';
 
             // Reply button shows count
             $replyButton = '';
             if ($type === 'blurt') {
                 $replyCount = $post['reply_count'] ?? 0;
                 $replyText = $replyCount === 1 ? __('ui.reply_single') : __('ui.reply_plural', ['count' => $replyCount]);
-                $replyButton = '<button class="btn-reply" data-id="' . Security::escapeAttribute($post['id']) . '">' . $replyText . '</button>';
+                $replyButton = '<button class="btn btn--secondary" data-id="' . Security::escapeAttribute($post['id']) . '">' . $replyText . '</button>';
             }
 
             $pinButton = '';
 
             if (Auth::isAdmin() && $type === 'blurt') {
                 $pinLabel = ($post['is_pinned'] ?? false) ? __('ui.unpin') : __('ui.pin');
-                $pinButton = '<button class="btn-pin" data-id="' . Security::escapeAttribute($post['id']) . '">' . $pinLabel . '</button>';
+                $pinButton = '<button class="btn btn--warning" data-id="' . Security::escapeAttribute($post['id']) . '">' . $pinLabel . '</button>';
             }
 
             $actionsHtml = '<div class="post-actions">' . $reactionHtml . $replyButton . $editButton . $deleteButton . $pinButton . '</div>';

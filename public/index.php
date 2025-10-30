@@ -2,11 +2,6 @@
 
 // BlurtFeed - Main Entry Point
 
-// Enable error reporting for debugging
-error_reporting(E_ALL);
-ini_set('display_errors', 1);
-ini_set('display_startup_errors', 1);
-
 // Check if installed
 if (!file_exists(__DIR__ . '/../config.php')) {
     header('Location: /install.php');
@@ -150,7 +145,7 @@ $router->get('/messages', function() {
 
     $html = '<div class="messages-page">';
     $html .= '<div class="compose-section">';
-    $html .= '<h2>' . BlurtFeed\Core\Lang::get('ui.send_private_message') . '</h2>';
+    $html .= '<h3>' . BlurtFeed\Core\Lang::get('ui.send_private_message') . '</h3>';
     $html .= BlurtFeed\Components\ComposeForm::render([
         'action' => '/api/reply/create',
         'placeholder' => BlurtFeed\Core\Lang::get('ui.message_placeholder'),
@@ -171,10 +166,12 @@ $router->get('/messages', function() {
         } else {
             $html .= '<div class="messages-list">';
             foreach ($messages as $message) {
+                $html .= '<div class="reply-card">';
                 $html .= BlurtFeed\Components\PostCard::render($message, [
                     'type' => 'reply',
                     'show_actions' => true
                 ]);
+                $html .= '</div>';
             }
             $html .= '</div>';
         }
@@ -201,7 +198,7 @@ $router->get('/identity', function() {
     $html = '<div class="identity-page">';
 
     $html .= '<div class="compose-section">';
-    $html .= '<form id="identity-form" class="compose-form">';
+    $html .= '<form id="identity-form" class="compose-form form--align-right">';
     $html .= '<input type="hidden" name="csrf_token" value="' . $csrfToken . '">';
 
     $html .= '<div class="form-group">';
@@ -214,11 +211,11 @@ $router->get('/identity', function() {
     $html .= '<input type="email" id="email" name="email" value="' . BlurtFeed\Core\Security::escapeAttribute($user['email']) . '" required>';
     $html .= '</div>';
 
-    $html .= '<button type="submit" class="btn btn-primary">' . BlurtFeed\Core\Lang::get('ui.save_identity') . '</button>';
+    $html .= '<button type="submit" class="btn">' . BlurtFeed\Core\Lang::get('ui.save_identity') . '</button>';
     $html .= '</form>';
     $html .= '</div>';
 
-    $html .= '<h3>' . BlurtFeed\Core\Lang::get('ui.your_posts') . '</h3>';
+    $html .= '<h3 class="section-header">' . BlurtFeed\Core\Lang::get('ui.your_posts') . '</h3>';
 
     $html .= '<div class="feed-posts">';
     foreach ($posts as $post) {
