@@ -65,6 +65,7 @@ class Response {
         $siteName = __('page.site_name');
         $siteTitle = __('ui.site_title');
         $feedText = __('nav.feed');
+        $messagesText = __('nav.messages');
         $heartEmoji = __('emoji.heart');
 
         $html = <<<HTML
@@ -82,6 +83,7 @@ class Response {
             <h1 class="site-title"><a href="/">{$siteTitle}</a></h1>
             <nav class="site-nav">
                 <a href="/">{$feedText}</a>
+                <a href="/messages">{$messagesText}</a>
 HTML;
 
         if ($user) {

@@ -139,6 +139,54 @@ $router->get('/notifications', function() {
     ]);
 });
 
+$router->get('/messages', function() {
+    $isAuthenticated = BlurtFeed\Core\Auth::isAuthenticated();
+    $user = $isAuthenticated ? BlurtFeed\Core\Auth::user() : null;
+
+    $html = '<div class="messages-page">';
+    $html .= '<h2>' . BlurtFeed\Core\Lang::get('ui.messages_title') . '</h2>';
+
+    // Compose form (show identity fields for guests)
+    $html .= '<div class="compose-section">';
+    $html .= '<h3>' . BlurtFeed\Core\Lang::get('ui.new_message') . '</h3>';
+    $html .= BlurtFeed\Components\ComposeForm::render([
+        'action' => '/api/reply/create',
+        'placeholder' => BlurtFeed\Core\Lang::get('ui.message_placeholder'),
+        'submit_label' => BlurtFeed\Core\Lang::get('ui.send_message'),
+        'show_identity_fields' => !$isAuthenticated,
+        'max_length' => 2000,
+        'allow_media' => true,
+        'is_private' => true
+    ]);
+    $html .= '</div>';
+
+    // Messages list (only for authenticated users)
+    if ($isAuthenticated) {
+        $messages = BlurtFeed\Models\Reply::getPrivateMessages($user['id']);
+
+        if (empty($messages)) {
+            $html .= '<p class="empty-state">' . BlurtFeed\Core\Lang::get('ui.no_messages') . '</p>';
+        } else {
+            $html .= '<div class="messages-list">';
+            foreach ($messages as $message) {
+                $html .= BlurtFeed\Components\PostCard::render($message, [
+                    'type' => 'reply',
+                    'show_actions' => true
+                ]);
+            }
+            $html .= '</div>';
+        }
+    }
+
+    $html .= '</div>';
+
+    $unreadNotifications = $isAuthenticated ? BlurtFeed\Components\Notification::getUnreadCount($user['id']) : 0;
+
+    BlurtFeed\Core\Response::render(BlurtFeed\Core\Lang::get('page.messages'), $html, [
+        'unread_notifications' => $unreadNotifications
+    ]);
+});
+
 $router->get('/profile', function() {
     if (!BlurtFeed\Core\Auth::isAuthenticated()) {
         BlurtFeed\Core\Response::redirect('/');
