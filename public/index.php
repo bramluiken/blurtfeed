@@ -144,6 +144,8 @@ $router->get('/messages', function() {
     $user = $isAuthenticated ? BlurtFeed\Core\Auth::user() : null;
 
     $html = '<div class="messages-page">';
+    $html .= '<div class="compose-section">';
+    $html .= '<h2>' . BlurtFeed\Core\Lang::get('ui.send_private_message') . '</h2>';
     $html .= BlurtFeed\Components\ComposeForm::render([
         'action' => '/api/reply/create',
         'placeholder' => BlurtFeed\Core\Lang::get('ui.message_placeholder'),
@@ -153,6 +155,7 @@ $router->get('/messages', function() {
         'allow_media' => true,
         'is_private' => true
     ]);
+    $html .= '</div>';
 
     // Messages list (only for authenticated users)
     if ($isAuthenticated) {

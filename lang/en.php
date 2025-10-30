@@ -93,6 +93,7 @@ return [
         'admin_verify_description' => 'Send a verification link to access your account from another device.',
 
         // Messages (Private Messages)
+        'send_private_message' => 'Send Private Message',
         'send_message' => 'Send Message',
         'message_placeholder' => 'Write your message...',
         'no_messages' => 'No messages yet',

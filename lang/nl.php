@@ -94,6 +94,7 @@ return [
         'admin_verify_description' => 'Verstuur een verificatielink om je account vanaf een ander apparaat te gebruiken.',
 
         // Berichten (Private Messages)
+        'send_private_message' => 'Privé bericht sturen',
         'send_message' => 'Verstuur bericht',
         'message_placeholder' => 'Schrijf je bericht...',
         'no_messages' => 'Nog geen berichten',

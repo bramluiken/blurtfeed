@@ -87,16 +87,10 @@ class Response {
 HTML;
 
         if ($user) {
-            $unreadCount = (int)($data['unread_notifications'] ?? 0);
-            $badge = $unreadCount > 0 ? "<span class=\"badge\">$unreadCount</span>" : '';
-
-            $notificationsText = __('nav.notifications');
             $identityText = __('nav.identity');
-
             $logoutText = __('nav.logout');
 
             $html .= <<<HTML
-                <a href="/notifications">$notificationsText $badge</a>
                 <a href="/profile">$identityText</a>
                 <a href="/logout">$logoutText</a>
 HTML;
