@@ -21,6 +21,26 @@
         initializeSSE();
         initializeAdminEmailForm();
         initializeIdentityForm();
+        initializeNavToggle();
+    }
+
+    // Mobile navigation toggle
+    function initializeNavToggle() {
+        const toggle = document.getElementById('nav-toggle');
+        const nav = document.getElementById('main-nav');
+
+        if (!toggle || !nav) return;
+
+        const toggleText = toggle.querySelector('.nav-toggle-text');
+        const menuOpenText = window.BlurtFeed?.nav?.menuOpen || 'Menu';
+        const menuCloseText = window.BlurtFeed?.nav?.menuClose || 'Close menu';
+
+        toggle.addEventListener('click', function() {
+            const isExpanded = nav.classList.toggle('expanded');
+            if (toggleText) {
+                toggleText.textContent = isExpanded ? menuCloseText : menuOpenText;
+            }
+        });
     }
 
     // Admin email verification form

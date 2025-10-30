@@ -26,6 +26,26 @@ return [
         'identity' => 'Identiteit',
         'admin' => 'Beheer',
         'logout' => 'Uitloggen',
+        'menu_open' => 'Menu',
+        'menu_close' => 'Sluit menu',
+    ],
+
+    // ========================================
+    // SITE INFORMATIE
+    // ========================================
+    'site' => [
+        'bio' => 'Welkom op BlurtFeed. Een plek voor korte berichten en gesprekken.',
+    ],
+
+    // ========================================
+    // PORTRAIT SETTINGS
+    // ========================================
+    'portrait' => [
+        'photo_url' => 'https://placebear.com/200/300',  // Three-quarter portrait (2:3 ratio)
+        'circle_size' => '120px',           // Grootte van de cirkel
+        'portrait_height' => '180px',       // Hoogte van het three-quarter portret (1.5x circle)
+        'top_margin' => '80px',             // Ruimte bovenaan (moet >= overflow_top zijn)
+        'overflow_top' => '60px',           // Hoeveel het portret boven de cirkel uitsteekt
     ],
 
     // ========================================

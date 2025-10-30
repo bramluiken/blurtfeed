@@ -26,6 +26,26 @@ return [
         'identity' => 'Identity',
         'admin' => 'Admin',
         'logout' => 'Logout',
+        'menu_open' => 'Menu',
+        'menu_close' => 'Close menu',
+    ],
+
+    // ========================================
+    // SITE INFORMATION
+    // ========================================
+    'site' => [
+        'bio' => 'Welcome to BlurtFeed. A place for short messages and conversations.',
+    ],
+
+    // ========================================
+    // PORTRAIT SETTINGS
+    // ========================================
+    'portrait' => [
+        'photo_url' => 'https://placebear.com/200/300',  // Three-quarter portrait (2:3 ratio)
+        'circle_size' => '120px',           // Size of the circle
+        'portrait_height' => '180px',       // Height of the three-quarter portrait (1.5x circle)
+        'top_margin' => '80px',             // Top margin (must be >= overflow_top)
+        'overflow_top' => '60px',           // How much the portrait extends above the circle
     ],
 
     // ========================================
