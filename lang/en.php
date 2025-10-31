@@ -41,9 +41,9 @@ return [
     // PORTRAIT SETTINGS
     // ========================================
     'portrait' => [
-        'photo_url' => 'https://placebear.com/200/300',  // Three-quarter portrait URL
-        'photo_width' => '200',             // Actual width of the photo in pixels
-        'photo_height' => '300',            // Actual height of the photo in pixels
+        'photo_url' => '/uploads/default_portrait.webp',  // Three-quarter portrait URL
+        'photo_width' => '1024',             // Actual width of the photo in pixels
+        'photo_height' => '1536',            // Actual height of the photo in pixels
         'avatar_size' => '120',             // Circle size in pixels (rest is auto-calculated)
     ],
 

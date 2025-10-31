@@ -41,10 +41,10 @@ return [
     // PORTRAIT SETTINGS
     // ========================================
     'portrait' => [
-        'photo_url' => 'https://placebear.com/200/300',  // Three-quarter portrait URL
-        'photo_width' => '200',             // Werkelijke breedte van de foto in pixels
-        'photo_height' => '300',            // Werkelijke hoogte van de foto in pixels
-        'avatar_size' => '120',             // Grootte van de cirkel in pixels (rest wordt automatisch berekend)
+        'photo_url' => '/uploads/default_portrait.webp',  // Three-quarter portrait URL
+        'photo_width' => '1024',             // Actual width of the photo in pixels
+        'photo_height' => '1536',            // Actual height of the photo in pixels
+        'avatar_size' => '120',             // Circle size in pixels (rest is auto-calculated)
     ],
 
     // ========================================
