@@ -3,8 +3,14 @@
 namespace BlurtFeed\Models;
 
 use BlurtFeed\Core\Database;
+use BlurtFeed\Traits\ContentProcessingTrait;
+use BlurtFeed\Traits\EditableContentTrait;
+use BlurtFeed\Traits\UpdatableContentTrait;
 
 class Blurt {
+    use ContentProcessingTrait;
+    use EditableContentTrait;
+    use UpdatableContentTrait;
     public static function create(int $userId, string $content, array $mediaUrls = []): int {
         $id = Database::insert('blurts', [
             'user_id' => $userId,
@@ -13,10 +19,10 @@ class Blurt {
         ]);
 
         // Extract and save hashtags
-        self::extractHashtags($id, $content);
+        self::extractHashtags($id, $content, 'blurt');
 
         // Extract and save mentions
-        self::extractMentions($id, $content);
+        self::extractMentions($id, $content, $userId, 'blurt');
 
         return $id;
     }
@@ -65,40 +71,36 @@ class Blurt {
         );
     }
 
-    public static function update(int $id, string $content): void {
-        $current = self::findById($id);
+    /**
+     * Reprocess content after update (re-extract hashtags and mentions)
+     */
+    protected static function reprocessContent(int $id, string $content, array $current): void {
+        Database::delete('post_hashtags', 'blurt_id = ?', [$id]);
+        Database::delete('mentions', 'blurt_id = ?', [$id]);
 
-        if (!$current) {
-            return;
-        }
+        self::extractHashtags($id, $content, 'blurt');
+        self::extractMentions($id, $content, $current['user_id'], 'blurt');
+    }
 
-        Database::beginTransaction();
+    /**
+     * Get the main table name
+     */
+    protected static function getTableName(): string {
+        return 'blurts';
+    }
 
-        try {
-            // Save edit history
-            Database::insert('blurt_edits', [
-                'blurt_id' => $id,
-                'previous_content' => $current['content']
-            ]);
+    /**
+     * Get the edit history table name
+     */
+    protected static function getEditHistoryTableName(): string {
+        return 'blurt_edits';
+    }
 
-            // Update blurt
-            Database::update('blurts', [
-                'content' => $content,
-                'edited_at' => date('Y-m-d H:i:s')
-            ], 'id = :id', ['id' => $id]);
-
-            // Re-extract hashtags and mentions
-            Database::delete('post_hashtags', 'blurt_id = ?', [$id]);
-            Database::delete('mentions', 'blurt_id = ?', [$id]);
-
-            self::extractHashtags($id, $content);
-            self::extractMentions($id, $content);
-
-            Database::commit();
-        } catch (\Exception $e) {
-            Database::rollback();
-            throw $e;
-        }
+    /**
+     * Get the ID column name
+     */
+    protected static function getIdColumnName(): string {
+        return 'blurt_id';
     }
 
     public static function delete(int $id): void {
@@ -117,78 +119,5 @@ class Blurt {
         ], 'id = :id', ['id' => $id]);
 
         return true;
-    }
-
-    public static function canEdit(int $blurtId, int $userId): bool {
-        $blurt = self::findById($blurtId);
-
-        if (!$blurt || $blurt['user_id'] != $userId) {
-            return false;
-        }
-
-        // Check if within 15 minute window
-        $createdAt = strtotime($blurt['created_at']);
-        $fifteenMinutesAgo = time() - (15 * 60);
-
-        return $createdAt >= $fifteenMinutesAgo;
-    }
-
-    public static function getEditHistory(int $blurtId): array {
-        return Database::fetchAll(
-            'SELECT * FROM blurt_edits WHERE blurt_id = ? ORDER BY edited_at DESC',
-            [$blurtId]
-        );
-    }
-
-    private static function extractHashtags(int $blurtId, string $content): void {
-        preg_match_all('/#(\w+)/', $content, $matches);
-
-        foreach ($matches[1] as $tag) {
-            $tag = strtolower($tag);
-
-            // Upsert hashtag
-            $existing = Database::fetchOne('SELECT id FROM hashtags WHERE tag = ?', [$tag]);
-
-            if ($existing) {
-                Database::query(
-                    'UPDATE hashtags SET usage_count = usage_count + 1, last_used_at = NOW() WHERE id = ?',
-                    [$existing['id']]
-                );
-                $hashtagId = $existing['id'];
-            } else {
-                $hashtagId = Database::insert('hashtags', ['tag' => $tag]);
-            }
-
-            // Link to blurt
-            Database::query(
-                'INSERT INTO post_hashtags (hashtag_id, blurt_id) VALUES (?, ?)
-                 ON CONFLICT DO NOTHING',
-                [$hashtagId, $blurtId]
-            );
-        }
-    }
-
-    private static function extractMentions(int $blurtId, string $content): void {
-        preg_match_all('/@(\w+)/', $content, $matches);
-
-        foreach ($matches[1] as $username) {
-            $user = Database::fetchOne('SELECT id FROM users WHERE name = ? AND is_verified = true', [$username]);
-
-            if ($user) {
-                Database::insert('mentions', [
-                    'user_id' => $user['id'],
-                    'blurt_id' => $blurtId
-                ]);
-
-                // Create notification
-                Database::insert('notifications', [
-                    'user_id' => $user['id'],
-                    'type' => 'mention',
-                    'reference_id' => $blurtId,
-                    'reference_type' => 'blurt',
-                    'from_user_id' => Database::fetchOne('SELECT user_id FROM blurts WHERE id = ?', [$blurtId])['user_id']
-                ]);
-            }
-        }
     }
 }

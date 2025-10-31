@@ -130,6 +130,104 @@
         return document.getElementById('csrf-token')?.value || '';
     }
 
+    // ApiClient - Centralized fetch API wrapper
+    class ApiClient {
+        /**
+         * Make a POST request to an API endpoint
+         * @param {string} endpoint - The API endpoint
+         * @param {Object} data - Data to send (will be converted to FormData)
+         * @param {FormData} formData - Optional pre-built FormData (if provided, data is ignored)
+         * @returns {Promise<Object>} - JSON response
+         */
+        static async post(endpoint, data = {}, formData = null) {
+            const payload = formData || new FormData();
+
+            if (!formData) {
+                // Add CSRF token automatically
+                payload.append('csrf_token', getCsrfToken());
+
+                // Add all data fields
+                Object.entries(data).forEach(([key, value]) => {
+                    if (value !== null && value !== undefined) {
+                        payload.append(key, value);
+                    }
+                });
+            } else {
+                // Ensure CSRF token is in provided FormData
+                if (!payload.has('csrf_token')) {
+                    payload.append('csrf_token', getCsrfToken());
+                }
+            }
+
+            const response = await fetch(endpoint, {
+                method: 'POST',
+                body: payload
+            });
+
+            return {
+                response,
+                result: await response.json()
+            };
+        }
+
+        /**
+         * Make a GET request to an API endpoint
+         * @param {string} endpoint - The API endpoint
+         * @returns {Promise<Object>} - JSON response
+         */
+        static async get(endpoint) {
+            const response = await fetch(endpoint);
+            return {
+                response,
+                result: await response.json()
+            };
+        }
+    }
+
+    // Form submission helper
+    /**
+     * Submit a form with standardized error handling
+     * @param {HTMLFormElement} form - The form element
+     * @param {string} endpoint - The API endpoint
+     * @param {Function} onSuccess - Callback for successful submission
+     * @param {FormData} customFormData - Optional custom FormData
+     */
+    async function submitFormWithErrorHandling(form, endpoint, onSuccess, customFormData = null) {
+        clearFormErrors(form);
+
+        try {
+            const formData = customFormData || new FormData(form);
+            const { response, result } = await ApiClient.post(endpoint, {}, formData);
+
+            if (result.success) {
+                onSuccess(result);
+            } else {
+                handleFormError(form, response, result);
+            }
+        } catch (error) {
+            handleNetworkError(form, error);
+        }
+    }
+
+    /**
+     * Handle form error response
+     */
+    function handleFormError(form, response, result) {
+        const errorMessage = getErrorFromResponse(response, result);
+        const fieldName = detectErrorField(errorMessage);
+        displayFormError(form, fieldName, errorMessage);
+    }
+
+    /**
+     * Handle network error
+     */
+    function handleNetworkError(form, error) {
+        console.error('Network error:', error);
+        const translations = window.BlurtFeed?.translations || {};
+        const networkError = translations['errors.network_error'] || 'Network error';
+        displayFormError(form, 'content', networkError);
+    }
+
     // Initialize
     function init() {
         debugLog('Initializing BlurtFeed...');

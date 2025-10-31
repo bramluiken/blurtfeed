@@ -4,28 +4,21 @@ namespace BlurtFeed\Handlers;
 
 use BlurtFeed\Core\Auth;
 use BlurtFeed\Core\Response;
-use BlurtFeed\Core\Security;
 use BlurtFeed\Models\Reply;
 use BlurtFeed\Models\User;
+use BlurtFeed\Helpers\RateLimitHelper;
+use BlurtFeed\Helpers\MediaUploadHelper;
 
-class ReplyHandler {
+class ReplyHandler extends BaseHandler {
     public static function create(): void {
-        if (!Auth::validateCsrf($_POST['csrf_token'] ?? '')) {
-            Response::error('Invalid CSRF token', 403);
-        }
+        self::validateCsrf();
 
         $content = trim($_POST['content'] ?? '');
         $blurtId = !empty($_POST['blurt_id']) ? (int) $_POST['blurt_id'] : null;
         $parentReplyId = !empty($_POST['parent_reply_id']) ? (int) $_POST['parent_reply_id'] : null;
         $isPrivate = !empty($_POST['is_private']);
 
-        if (empty($content)) {
-            Response::error('Content is required');
-        }
-
-        if (strlen($content) > 2000) {
-            Response::error('Content too long (max 2000 characters)');
-        }
+        self::validateContent($content, 2000);
 
         // Handle guest authentication
         $userId = Auth::userId();
@@ -70,12 +63,12 @@ class ReplyHandler {
         }
 
         // Check rate limit
-        if (!self::checkRateLimit('reply', $userId, 20, 600)) {
+        if (!RateLimitHelper::check('reply', $userId, 20, 600)) {
             Response::error('Rate limit exceeded. Please wait before replying again.', 429);
         }
 
         // Handle media uploads
-        $mediaUrls = self::handleMediaUpload();
+        $mediaUrls = MediaUploadHelper::handleUpload();
 
         $replyId = Reply::create($userId, $content, $blurtId, $parentReplyId, $isPrivate, $mediaUrls);
 
@@ -83,20 +76,11 @@ class ReplyHandler {
     }
 
     public static function update(): void {
-        if (!Auth::validateCsrf($_POST['csrf_token'] ?? '')) {
-            Response::error('Invalid CSRF token', 403);
-        }
+        self::validateCsrf();
 
         $replyId = (int) ($_POST['id'] ?? 0);
         $content = trim($_POST['content'] ?? '');
-
-        if (empty($content)) {
-            Response::error('Content is required');
-        }
-
-        if (strlen($content) > 2000) {
-            Response::error('Content too long (max 2000 characters)');
-        }
+        self::validateContent($content, 2000);
 
         if (!Reply::canEdit($replyId, Auth::userId())) {
             Response::error('Cannot edit this reply', 403);
@@ -108,9 +92,7 @@ class ReplyHandler {
     }
 
     public static function delete(): void {
-        if (!Auth::validateCsrf($_POST['csrf_token'] ?? '')) {
-            Response::error('Invalid CSRF token', 403);
-        }
+        self::validateCsrf();
 
         $replyId = (int) ($_POST['id'] ?? 0);
         $reply = Reply::findById($replyId);
@@ -120,9 +102,7 @@ class ReplyHandler {
         }
 
         // Only admin or author can delete
-        if (!Auth::isAdmin() && $reply['user_id'] != Auth::userId()) {
-            Response::error('Cannot delete this reply', 403);
-        }
+        self::requireOwnershipOrAdmin($reply);
 
         Reply::delete($replyId);
 
@@ -141,81 +121,5 @@ class ReplyHandler {
         $history = Reply::getEditHistory($replyId);
 
         Response::json($history);
-    }
-
-    private static function handleMediaUpload(): array {
-        if (empty($_FILES['media']['name'][0])) {
-            return [];
-        }
-
-        $uploadedFiles = [];
-        $maxFiles = 4;
-
-        $files = $_FILES['media'];
-        $fileCount = count($files['name']);
-
-        if ($fileCount > $maxFiles) {
-            Response::error('Maximum ' . $maxFiles . ' images allowed');
-        }
-
-        for ($i = 0; $i < $fileCount; $i++) {
-            // Reconstruct single file array for Security helper
-            $file = [
-                'name' => $files['name'][$i],
-                'type' => $files['type'][$i],
-                'tmp_name' => $files['tmp_name'][$i],
-                'error' => $files['error'][$i],
-                'size' => $files['size'][$i]
-            ];
-
-            // Use Security class for validation and AVIF conversion
-            $result = Security::validateAndConvertUpload($file);
-
-            if (!$result['valid']) {
-                Response::error($result['error']);
-            }
-
-            $uploadedFiles[] = $result['url'];
-        }
-
-        return $uploadedFiles;
-    }
-
-
-    private static function checkRateLimit(string $action, int $userId, int $maxAttempts, int $windowSeconds): bool {
-        $key = $action . '_' . $userId;
-
-        $limit = \BlurtFeed\Core\Database::fetchOne(
-            'SELECT * FROM rate_limits WHERE key = ?',
-            [$key]
-        );
-
-        if (!$limit) {
-            \BlurtFeed\Core\Database::query(
-                'INSERT INTO rate_limits (key, count, reset_at) VALUES (?, ?, ?)',
-                [$key, 1, date('Y-m-d H:i:s', time() + $windowSeconds)]
-            );
-            return true;
-        }
-
-        if (strtotime($limit['reset_at']) < time()) {
-            // Reset window
-            \BlurtFeed\Core\Database::update('rate_limits', [
-                'count' => 1,
-                'reset_at' => date('Y-m-d H:i:s', time() + $windowSeconds)
-            ], 'key = :key', ['key' => $key]);
-            return true;
-        }
-
-        if ($limit['count'] >= $maxAttempts) {
-            return false;
-        }
-
-        \BlurtFeed\Core\Database::query(
-            'UPDATE rate_limits SET count = count + 1 WHERE key = ?',
-            [$key]
-        );
-
-        return true;
     }
 }

@@ -3,6 +3,7 @@
 namespace BlurtFeed\Models;
 
 use BlurtFeed\Core\Database;
+use BlurtFeed\Helpers\NotificationHelper;
 
 class Reaction {
     public static function toggle(int $userId, ?int $blurtId = null, ?int $replyId = null): bool {
@@ -34,27 +35,9 @@ class Reaction {
 
             // Create notification for content author
             if ($blurtId) {
-                $blurt = Database::fetchOne('SELECT user_id FROM blurts WHERE id = ?', [$blurtId]);
-                if ($blurt && $blurt['user_id'] != $userId) {
-                    Database::insert('notifications', [
-                        'user_id' => $blurt['user_id'],
-                        'type' => 'reaction',
-                        'reference_id' => $blurtId,
-                        'reference_type' => 'blurt',
-                        'from_user_id' => $userId
-                    ]);
-                }
+                NotificationHelper::notifyBlurtAuthor($blurtId, 'reaction', $blurtId, 'blurt', $userId);
             } else {
-                $reply = Database::fetchOne('SELECT user_id FROM replies WHERE id = ?', [$replyId]);
-                if ($reply && $reply['user_id'] != $userId) {
-                    Database::insert('notifications', [
-                        'user_id' => $reply['user_id'],
-                        'type' => 'reaction',
-                        'reference_id' => $replyId,
-                        'reference_type' => 'reply',
-                        'from_user_id' => $userId
-                    ]);
-                }
+                NotificationHelper::notifyReplyAuthor($replyId, 'reaction', $replyId, 'reply', $userId);
             }
 
             return true;

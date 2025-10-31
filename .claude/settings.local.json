@@ -6,7 +6,8 @@
       "Bash(php -l:*)",
       "Bash(php -r:*)",
       "Bash(php test_lang.php:*)",
-      "Bash(md5sum:*)"
+      "Bash(md5sum:*)",
+      "Bash(php test_refactor.php:*)"
     ],
     "deny": [],
     "ask": []

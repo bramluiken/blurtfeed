@@ -3,8 +3,15 @@
 namespace BlurtFeed\Models;
 
 use BlurtFeed\Core\Database;
+use BlurtFeed\Traits\ContentProcessingTrait;
+use BlurtFeed\Traits\EditableContentTrait;
+use BlurtFeed\Traits\UpdatableContentTrait;
+use BlurtFeed\Helpers\NotificationHelper;
 
 class Reply {
+    use ContentProcessingTrait;
+    use EditableContentTrait;
+    use UpdatableContentTrait;
     public static function create(int $userId, string $content, ?int $blurtId = null, ?int $parentReplyId = null, bool $isPrivate = false, array $mediaUrls = []): int {
         $id = Database::insert('replies', [
             'user_id' => $userId,
@@ -17,33 +24,15 @@ class Reply {
 
         // Extract hashtags and mentions
         if (!$isPrivate) {
-            self::extractHashtags($id, $content);
-            self::extractMentions($id, $content, $userId);
+            self::extractHashtags($id, $content, 'reply');
+            self::extractMentions($id, $content, $userId, 'reply');
         }
 
         // Create notification for blurt author or parent reply author
         if ($blurtId) {
-            $blurt = Database::fetchOne('SELECT user_id FROM blurts WHERE id = ?', [$blurtId]);
-            if ($blurt && $blurt['user_id'] != $userId) {
-                Database::insert('notifications', [
-                    'user_id' => $blurt['user_id'],
-                    'type' => 'reply',
-                    'reference_id' => $id,
-                    'reference_type' => 'reply',
-                    'from_user_id' => $userId
-                ]);
-            }
+            NotificationHelper::notifyBlurtAuthor($blurtId, 'reply', $id, 'reply', $userId);
         } elseif ($parentReplyId) {
-            $parent = Database::fetchOne('SELECT user_id FROM replies WHERE id = ?', [$parentReplyId]);
-            if ($parent && $parent['user_id'] != $userId) {
-                Database::insert('notifications', [
-                    'user_id' => $parent['user_id'],
-                    'type' => 'reply',
-                    'reference_id' => $id,
-                    'reference_type' => 'reply',
-                    'from_user_id' => $userId
-                ]);
-            }
+            NotificationHelper::notifyReplyAuthor($parentReplyId, 'reply', $id, 'reply', $userId);
         }
 
         return $id;
@@ -99,118 +88,41 @@ class Reply {
         );
     }
 
-    public static function update(int $id, string $content): void {
-        $current = self::findById($id);
+    /**
+     * Reprocess content after update (re-extract hashtags and mentions if not private)
+     */
+    protected static function reprocessContent(int $id, string $content, array $current): void {
+        if (!$current['is_private']) {
+            Database::delete('post_hashtags', 'reply_id = ?', [$id]);
+            Database::delete('mentions', 'reply_id = ?', [$id]);
 
-        if (!$current) {
-            return;
+            self::extractHashtags($id, $content, 'reply');
+            self::extractMentions($id, $content, $current['user_id'], 'reply');
         }
+    }
 
-        Database::beginTransaction();
+    /**
+     * Get the main table name
+     */
+    protected static function getTableName(): string {
+        return 'replies';
+    }
 
-        try {
-            // Save edit history
-            Database::insert('reply_edits', [
-                'reply_id' => $id,
-                'previous_content' => $current['content']
-            ]);
+    /**
+     * Get the edit history table name
+     */
+    protected static function getEditHistoryTableName(): string {
+        return 'reply_edits';
+    }
 
-            // Update reply
-            Database::update('replies', [
-                'content' => $content,
-                'edited_at' => date('Y-m-d H:i:s')
-            ], 'id = :id', ['id' => $id]);
-
-            // Re-extract hashtags and mentions if not private
-            if (!$current['is_private']) {
-                Database::delete('post_hashtags', 'reply_id = ?', [$id]);
-                Database::delete('mentions', 'reply_id = ?', [$id]);
-
-                self::extractHashtags($id, $content);
-                self::extractMentions($id, $content, $current['user_id']);
-            }
-
-            Database::commit();
-        } catch (\Exception $e) {
-            Database::rollback();
-            throw $e;
-        }
+    /**
+     * Get the ID column name
+     */
+    protected static function getIdColumnName(): string {
+        return 'reply_id';
     }
 
     public static function delete(int $id): void {
         Database::delete('replies', 'id = ?', [$id]);
-    }
-
-    public static function canEdit(int $replyId, int $userId): bool {
-        $reply = self::findById($replyId);
-
-        if (!$reply || $reply['user_id'] != $userId) {
-            return false;
-        }
-
-        // Check if within 15 minute window
-        $createdAt = strtotime($reply['created_at']);
-        $fifteenMinutesAgo = time() - (15 * 60);
-
-        return $createdAt >= $fifteenMinutesAgo;
-    }
-
-    public static function getEditHistory(int $replyId): array {
-        return Database::fetchAll(
-            'SELECT * FROM reply_edits WHERE reply_id = ? ORDER BY edited_at DESC',
-            [$replyId]
-        );
-    }
-
-    private static function extractHashtags(int $replyId, string $content): void {
-        preg_match_all('/#(\w+)/', $content, $matches);
-
-        foreach ($matches[1] as $tag) {
-            $tag = strtolower($tag);
-
-            // Upsert hashtag
-            $existing = Database::fetchOne('SELECT id FROM hashtags WHERE tag = ?', [$tag]);
-
-            if ($existing) {
-                Database::query(
-                    'UPDATE hashtags SET usage_count = usage_count + 1, last_used_at = NOW() WHERE id = ?',
-                    [$existing['id']]
-                );
-                $hashtagId = $existing['id'];
-            } else {
-                $hashtagId = Database::insert('hashtags', ['tag' => $tag]);
-            }
-
-            // Link to reply
-            Database::query(
-                'INSERT INTO post_hashtags (hashtag_id, reply_id) VALUES (?, ?)
-                 ON CONFLICT DO NOTHING',
-                [$hashtagId, $replyId]
-            );
-        }
-    }
-
-    private static function extractMentions(int $replyId, string $content, int $fromUserId): void {
-        preg_match_all('/@(\w+)/', $content, $matches);
-
-        foreach ($matches[1] as $username) {
-            $user = Database::fetchOne('SELECT id FROM users WHERE name = ? AND is_verified = true', [$username]);
-
-            if ($user && $user['id'] != $fromUserId) {
-                Database::insert('mentions', [
-                    'user_id' => $user['id'],
-                    'reply_id' => $replyId
-                ]);
-
-                // Create notification
-                Database::insert('notifications', [
-                    'user_id' => $user['id'],
-                    'type' => 'mention',
-                    'reference_id' => $replyId,
-                    'reference_type' => 'reply',
-                    'from_user_id' => $fromUserId
-                ]);
-            }
-        }
     }
 }
