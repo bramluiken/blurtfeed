@@ -29,10 +29,12 @@ class ComposeForm {
 <div class="form-group">
     <label for="name">$nameLabel</label>
     <input type="text" id="name" name="name" required maxlength="255">
+    <div class="form-error" data-field="name"></div>
 </div>
 <div class="form-group">
     <label for="email">$emailLabel</label>
     <input type="email" id="email" name="email" required>
+    <div class="form-error" data-field="email"></div>
 </div>
 HTML;
         }
@@ -45,6 +47,7 @@ HTML;
     <label for="media">$uploadLabel</label>
     <input type="file" id="media" name="media[]" accept="image/*" multiple>
     <div class="media-preview" id="media-preview"></div>
+    <div class="form-error" data-field="media"></div>
 </div>
 HTML;
         }
@@ -70,6 +73,7 @@ HTML;
     <div class="form-group">
         <textarea name="content" placeholder="{$placeholder}" required maxlength="{$maxLength}" rows="4">{$defaultContent}</textarea>
         <div class="character-count"><span class="current">0</span> / {$maxLength}</div>
+        <div class="form-error" data-field="content"></div>
     </div>
     {$mediaFieldHtml}
     <div class="form-actions">

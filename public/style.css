@@ -564,6 +564,28 @@ button:hover,
   justify-content: flex-end;
 }
 
+/* Form errors */
+.form-error {
+  display: none;
+  font-size: 0.875rem;
+  color: #dc2626;
+  margin-top: var(--spacing-xs);
+  padding: var(--spacing-xs);
+  background: rgba(220, 38, 38, 0.1);
+  border-radius: var(--border-radius);
+  border-left: 3px solid #dc2626;
+}
+
+.form-error:empty {
+  display: none;
+}
+
+.input-error,
+.input-error:focus {
+  border-color: #dc2626 !important;
+  background: rgba(220, 38, 38, 0.05);
+}
+
 /* Form modifiers */
 .form--align-right button[type="submit"] {
   align-self: flex-end;

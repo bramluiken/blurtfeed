@@ -10,6 +10,121 @@
         }
     }
 
+    // Error mapping - maps backend error messages to translation keys
+    const errorKeyMap = {
+        'Content is required': 'errors.content_required',
+        'Content too long (max 5000 characters)': 'errors.content_too_long_blurt',
+        'Content too long (max 2000 characters)': 'errors.content_too_long_reply',
+        'Rate limit exceeded. Please wait before posting again.': 'errors.rate_limit_exceeded',
+        'Rate limit exceeded. Please wait before replying again.': 'errors.rate_limit_exceeded',
+        'Name and email are required': 'errors.name_email_required',
+        'Invalid email address': 'errors.invalid_email',
+        'Maximum 4 images allowed': 'errors.max_images',
+        'Invalid CSRF token': 'errors.invalid_csrf',
+        'Invalid authentication token': 'errors.invalid_token',
+        'You must be logged in to react': 'errors.login_required'
+    };
+
+    // Get translated error message or use full error in debug mode
+    function getErrorMessage(errorText) {
+        if (window.BlurtFeed?.debug) {
+            // In debug mode, show full technical error
+            return errorText;
+        }
+
+        // In production, try to find translation key and use translated version
+        const errorKey = errorKeyMap[errorText];
+        if (errorKey && window.BlurtFeed?.translations?.[errorKey]) {
+            return window.BlurtFeed.translations[errorKey];
+        }
+
+        // Fallback to generic error translation if available
+        if (window.BlurtFeed?.translations?.['errors.generic_error']) {
+            return window.BlurtFeed.translations['errors.generic_error'];
+        }
+
+        // Final fallback to original error
+        return errorText;
+    }
+
+    // Handle HTTP response and extract error message
+    function getErrorFromResponse(response, result) {
+        // If we have an error in the result, use it
+        if (result && result.error) {
+            return result.error;
+        }
+
+        // Check HTTP status code
+        if (response && !response.ok) {
+            if (response.status >= 500) {
+                // Server error (500-599)
+                return window.BlurtFeed?.translations?.['errors.server_error'] || 'Server error';
+            } else if (response.status >= 400) {
+                // Client error (400-499)
+                return window.BlurtFeed?.translations?.['errors.generic_error'] || 'An error occurred';
+            }
+        }
+
+        // Generic fallback
+        return window.BlurtFeed?.translations?.['errors.generic_error'] || 'An error occurred';
+    }
+
+    // Display error message for a form field
+    function displayFormError(form, fieldName, errorMessage) {
+        clearFormErrors(form);
+
+        const errorContainer = form.querySelector(`.form-error[data-field="${fieldName}"]`);
+        if (errorContainer) {
+            const displayMessage = getErrorMessage(errorMessage);
+            errorContainer.textContent = displayMessage;
+            errorContainer.style.display = 'block';
+
+            // Add error class to input field
+            const input = form.querySelector(`[name="${fieldName}"]`);
+            if (input) {
+                input.classList.add('input-error');
+            }
+        }
+    }
+
+    // Clear all error messages from form
+    function clearFormErrors(form) {
+        const errorContainers = form.querySelectorAll('.form-error');
+        errorContainers.forEach(container => {
+            container.textContent = '';
+            container.style.display = 'none';
+        });
+
+        const errorInputs = form.querySelectorAll('.input-error');
+        errorInputs.forEach(input => {
+            input.classList.remove('input-error');
+        });
+    }
+
+    // Determine which field the error relates to based on error message
+    function detectErrorField(errorMessage) {
+        const message = errorMessage.toLowerCase();
+
+        if (message.includes('email') && message.includes('name')) {
+            return 'name'; // Name/email errors show on name field
+        }
+        if (message.includes('email')) {
+            return 'email';
+        }
+        if (message.includes('name')) {
+            return 'name';
+        }
+        if (message.includes('content') || message.includes('too long')) {
+            return 'content';
+        }
+        if (message.includes('image') || message.includes('upload') || message.includes('file')) {
+            return 'media';
+        }
+
+        // Default to content field for generic errors
+        return 'content';
+    }
+
     // Get CSRF token
     function getCsrfToken() {
         return document.getElementById('csrf-token')?.value || '';
@@ -62,6 +177,9 @@
 
             const formData = new FormData(form);
 
+            // Clear previous errors
+            clearFormErrors(form);
+
             try {
                 const response = await fetch('/api/admin/send-verification', {
                     method: 'POST',
@@ -73,11 +191,15 @@
                 if (result.success) {
                     alert('Verification link sent! Check your email.');
                 } else {
-                    alert('Error: ' + (result.error || 'Failed to send verification link'));
+                    // Display error inline
+                    const errorMessage = getErrorFromResponse(response, result);
+                    const fieldName = detectErrorField(errorMessage);
+                    displayFormError(form, fieldName, errorMessage);
                 }
             } catch (error) {
                 console.error('Error sending verification:', error);
-                alert('Failed to send verification link');
+                const networkError = window.BlurtFeed?.translations?.['errors.network_error'] || 'Connection error';
+                displayFormError(form, 'email', networkError);
             }
         });
     }
@@ -91,6 +213,9 @@
             e.preventDefault();
 
             const formData = new FormData(form);
+
+            // Clear previous errors
+            clearFormErrors(form);
 
             try {
                 const response = await fetch('/api/user/update-identity', {
@@ -109,11 +234,15 @@
                         location.reload();
                     }
                 } else {
-                    alert('Fout: ' + (result.error || 'Kon identiteit niet bijwerken'));
+                    // Display error inline
+                    const errorMessage = getErrorFromResponse(response, result);
+                    const fieldName = detectErrorField(errorMessage);
+                    displayFormError(form, fieldName, errorMessage);
                 }
             } catch (error) {
                 console.error('Error updating identity:', error);
-                alert('Er is een fout opgetreden bij het bijwerken van je identiteit');
+                const networkError = window.BlurtFeed?.translations?.['errors.network_error'] || 'Connection error';
+                displayFormError(form, 'name', networkError);
             }
         });
     }
@@ -127,6 +256,9 @@
                 const form = e.target;
                 const formData = new FormData(form);
 
+                // Clear previous errors
+                clearFormErrors(form);
+
                 try {
                     const response = await fetch(form.action, {
                         method: 'POST',
@@ -139,10 +271,18 @@
                         // Reload page to show new content
                         window.location.reload();
                     } else {
-                        console.error('Form submission error:', result.error || 'An error occurred');
+                        // Display error inline
+                        const errorMessage = getErrorFromResponse(response, result);
+                        const fieldName = detectErrorField(errorMessage);
+                        displayFormError(form, fieldName, errorMessage);
+
+                        debugLog('Form submission error:', errorMessage, 'Field:', fieldName);
                     }
                 } catch (error) {
                     console.error('Form submission error:', error);
+                    // Network error or JSON parse error
+                    const networkError = window.BlurtFeed?.translations?.['errors.network_error'] || 'Connection error';
+                    displayFormError(form, 'content', networkError);
                 }
             }
         });

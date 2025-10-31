@@ -149,7 +149,26 @@ class Response {
             nav: {
                 menuOpen: '{$menuOpenText}',
                 menuClose: '{$menuCloseText}'
-            }
+            },
+            translations: <?php echo json_encode([
+                'errors.content_required' => __('errors.content_required'),
+                'errors.content_too_long' => __('errors.content_too_long'),
+                'errors.content_too_long_blurt' => __('errors.content_too_long_blurt'),
+                'errors.content_too_long_reply' => __('errors.content_too_long_reply'),
+                'errors.rate_limit_exceeded' => __('errors.rate_limit_exceeded'),
+                'errors.name_email_required' => __('errors.name_email_required'),
+                'errors.invalid_email' => __('errors.invalid_email'),
+                'errors.max_images' => __('errors.max_images'),
+                'errors.invalid_csrf' => __('errors.invalid_csrf'),
+                'errors.invalid_token' => __('errors.invalid_token'),
+                'errors.login_required' => __('errors.login_required'),
+                'errors.upload_error' => __('errors.upload_error'),
+                'errors.file_too_large' => __('errors.file_too_large'),
+                'errors.invalid_file_type' => __('errors.invalid_file_type'),
+                'errors.generic_error' => __('errors.generic_error'),
+                'errors.network_error' => __('errors.network_error'),
+                'errors.server_error' => __('errors.server_error'),
+            ]); ?>
         };
     </script>
     <script src="/app.js"></script>

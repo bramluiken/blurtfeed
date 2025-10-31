@@ -155,4 +155,27 @@ return [
     'hashtag' => [
         'title_prefix' => '#', // For '#tag' display
     ],
+
+    // ========================================
+    // ERROR MESSAGES
+    // ========================================
+    'errors' => [
+        'content_required' => 'Content is required',
+        'content_too_long' => 'Content is too long (max :max characters)',
+        'content_too_long_blurt' => 'Content is too long (max 5000 characters)',
+        'content_too_long_reply' => 'Content is too long (max 2000 characters)',
+        'rate_limit_exceeded' => 'Rate limit exceeded. Please wait before posting again.',
+        'name_email_required' => 'Name and email are required',
+        'invalid_email' => 'Invalid email address',
+        'max_images' => 'Maximum 4 images allowed',
+        'invalid_csrf' => 'Invalid security token',
+        'invalid_token' => 'Invalid authentication token',
+        'login_required' => 'You must be logged in',
+        'upload_error' => 'Upload error',
+        'file_too_large' => 'File is too large',
+        'invalid_file_type' => 'Invalid file type',
+        'generic_error' => 'An error occurred. Please try again.',
+        'network_error' => 'Connection error. Check your internet connection.',
+        'server_error' => 'Server error. Please try again later.',
+    ],
 ];

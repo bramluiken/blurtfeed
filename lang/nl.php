@@ -155,4 +155,27 @@ return [
     'hashtag' => [
         'title_prefix' => '#', // Voor '#tag' weergave
     ],
+
+    // ========================================
+    // FOUTMELDINGEN
+    // ========================================
+    'errors' => [
+        'content_required' => 'Inhoud is verplicht',
+        'content_too_long' => 'Inhoud is te lang (maximaal :max tekens)',
+        'content_too_long_blurt' => 'Inhoud is te lang (maximaal 5000 tekens)',
+        'content_too_long_reply' => 'Inhoud is te lang (maximaal 2000 tekens)',
+        'rate_limit_exceeded' => 'Je hebt te snel geplaatst. Wacht even voordat je opnieuw post.',
+        'name_email_required' => 'Naam en e-mail zijn verplicht',
+        'invalid_email' => 'Ongeldig e-mailadres',
+        'max_images' => 'Maximaal 4 afbeeldingen toegestaan',
+        'invalid_csrf' => 'Ongeldige beveiligingstoken',
+        'invalid_token' => 'Ongeldige authenticatietoken',
+        'login_required' => 'Je moet ingelogd zijn',
+        'upload_error' => 'Fout bij uploaden',
+        'file_too_large' => 'Bestand is te groot',
+        'invalid_file_type' => 'Ongeldig bestandstype',
+        'generic_error' => 'Er is een fout opgetreden. Probeer het opnieuw.',
+        'network_error' => 'Verbindingsfout. Controleer je internetverbinding.',
+        'server_error' => 'Serverfout. Probeer het later opnieuw.',
+    ],
 ];

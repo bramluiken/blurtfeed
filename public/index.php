@@ -215,11 +215,13 @@ $router->get('/identity', function() {
     $html .= '<div class="form-group">';
     $html .= '<label for="name">' . BlurtFeed\Core\Lang::get('ui.label_name') . '</label>';
     $html .= '<input type="text" id="name" name="name" value="' . BlurtFeed\Core\Security::escapeAttribute($user['name']) . '" required maxlength="255">';
+    $html .= '<div class="form-error" data-field="name"></div>';
     $html .= '</div>';
 
     $html .= '<div class="form-group">';
     $html .= '<label for="email">' . BlurtFeed\Core\Lang::get('ui.label_email') . '</label>';
     $html .= '<input type="email" id="email" name="email" value="' . BlurtFeed\Core\Security::escapeAttribute($user['email']) . '" required>';
+    $html .= '<div class="form-error" data-field="email"></div>';
     $html .= '</div>';
 
     $html .= '<button type="submit" class="btn">' . BlurtFeed\Core\Lang::get('ui.save_identity') . '</button>';
@@ -261,7 +263,10 @@ $router->get('/admin', function() {
     $html .= '<p>' . BlurtFeed\Core\Lang::get('ui.admin_verify_description') . '</p>';
     $html .= '<form id="admin-email-form">';
     $html .= '<input type="hidden" name="csrf_token" value="' . BlurtFeed\Core\Auth::getCsrfToken() . '">';
+    $html .= '<div class="form-group">';
     $html .= '<input type="email" name="email" placeholder="admin@example.com" required>';
+    $html .= '<div class="form-error" data-field="email"></div>';
+    $html .= '</div>';
     $html .= '<button type="submit">' . BlurtFeed\Core\Lang::get('ui.send') . '</button>';
     $html .= '</form>';
     $html .= '</div>';
