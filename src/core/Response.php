@@ -142,6 +142,7 @@ class Response {
     <input type="hidden" id="csrf-token" value="{$csrfTokenEscaped}">
     <script>
         window.BlurtFeed = {
+            debug: <?php echo BlurtFeed\Core\Debug::getJsFlag(); ?>,
             emoji: {
                 heart: '{$heartEmoji}'
             },

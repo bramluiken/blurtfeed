@@ -45,5 +45,8 @@ return [
     'edit_window_minutes' => 15,
 
     // Timezone
-    'timezone' => 'UTC'
+    'timezone' => 'UTC',
+
+    // Debug mode
+    'debug' => false // Set to true to enable debug mode (shows errors, enables JS console logging)
 ];

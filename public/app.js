@@ -3,6 +3,13 @@
 (function() {
     'use strict';
 
+    // Debug logging helper
+    function debugLog(...args) {
+        if (window.BlurtFeed?.debug) {
+            console.log('[BlurtFeed Debug]', ...args);
+        }
+    }
+
     // Get CSRF token
     function getCsrfToken() {
         return document.getElementById('csrf-token')?.value || '';
@@ -10,6 +17,7 @@
 
     // Initialize
     function init() {
+        debugLog('Initializing BlurtFeed...');
         initializeForms();
         initializeReplyButtons();
         initializeReactionButtons();
@@ -22,6 +30,7 @@
         initializeAdminEmailForm();
         initializeIdentityForm();
         initializeNavToggle();
+        debugLog('BlurtFeed initialized successfully');
     }
 
     // Mobile navigation toggle
@@ -144,10 +153,14 @@
         document.addEventListener('click', (e) => {
             if (e.target.classList.contains('btn-reply')) {
                 const blurtId = e.target.dataset.id;
+                debugLog('Reply button clicked for blurt:', blurtId);
                 const repliesSection = document.getElementById('replies-section-' + blurtId);
 
                 if (repliesSection) {
                     repliesSection.classList.toggle('hidden');
+                    debugLog('Toggled replies section visibility');
+                } else {
+                    debugLog('Warning: Replies section not found for blurt:', blurtId);
                 }
             }
         });

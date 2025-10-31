@@ -8,6 +8,20 @@ if (!file_exists(__DIR__ . '/../config.php')) {
     exit;
 }
 
+// Load config FIRST to get debug setting
+$config = require __DIR__ . '/../config.php';
+
+// Initialize debug mode IMMEDIATELY (before autoloader or anything else)
+if ($config['debug'] ?? false) {
+    error_reporting(E_ALL);
+    ini_set('display_errors', '1');
+    ini_set('display_startup_errors', '1');
+} else {
+    error_reporting(E_ALL);
+    ini_set('display_errors', '0');
+    ini_set('display_startup_errors', '0');
+}
+
 // Autoloader
 spl_autoload_register(function ($class) {
     $prefix = 'BlurtFeed\\';
@@ -31,9 +45,6 @@ spl_autoload_register(function ($class) {
         require $file;
     }
 });
-
-// Load config
-$config = require __DIR__ . '/../config.php';
 
 // Initialize database
 BlurtFeed\Core\Database::connect($config['database']);
