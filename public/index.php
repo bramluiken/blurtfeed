@@ -46,7 +46,7 @@ BlurtFeed\Core\Auth::init();
 
 // Load translations (require Lang.php first to ensure __() function is available)
 require_once __DIR__ . '/../src/core/Lang.php';
-BlurtFeed\Core\Lang::load('nl');
+BlurtFeed\Core\Lang::load('en');
 
 // Run periodic cleanup (1% of requests)
 BlurtFeed\Core\Auth::runPeriodicCleanup();

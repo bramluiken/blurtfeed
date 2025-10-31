@@ -74,43 +74,17 @@ class Response {
         $profilePhoto = __('portrait.photo_url');
         $profileBio = __('site.bio');
 
-        // Get photo dimensions and avatar settings
-        $photoWidthActual = (int) __('portrait.photo_width');
-        $photoHeightActual = (int) __('portrait.photo_height');
-        $avatarSize = (int) __('portrait.avatar_size');
+        // Calculate avatar dimensions using Avatar class
+        $avatar = new Avatar(
+            photoWidth: (int) __('portrait.photo_width'),
+            photoHeight: (int) __('portrait.photo_height'),
+            avatarSize: (int) __('portrait.avatar_size'),
+            cardPadding: 24 // --spacing-lg = 1.5rem = 24px
+        );
 
-        // Calculate aspect ratio from actual photo dimensions
-        $aspectRatio = $photoWidthActual / $photoHeightActual;
-
-        // Circle diameter = avatar size (the main setting)
-        $circleDiameter = $avatarSize;
-        $radius = $circleDiameter / 2;
-
-        // Calculate display height from avatar size and aspect ratio
-        // Display width = avatar size, so display height = avatar size / aspect ratio
-        $displayHeightPx = round($avatarSize / $aspectRatio);
-
-        // Rectangle height = display height - radius (top part above the circle)
-        $rectHeight = $displayHeightPx - $radius;
-
-        // Circle center Y = where rectangle ends (so circle is at bottom)
-        $circleY = $rectHeight;
-
-        // How much the portrait overflows above the card
-        $overflowTopPx = round($displayHeightPx - $circleDiameter);
-
-        // Profile card padding (--spacing-lg = 1.5rem = 24px)
-        $cardPaddingPx = 24;
-
-        // Top margin = overflow - card padding (so photo extends above card frame)
-        $topMarginPx = max($overflowTopPx - $cardPaddingPx, 0);
-
-        // Format values for CSS
-        $circleSize = $circleDiameter . 'px';
-        $portraitHeight = $displayHeightPx . 'px';
-        $topMargin = $topMarginPx . 'px';
-        $overflowTop = $overflowTopPx . 'px';
-        $photoWidth = $avatarSize;
+        // Extract all calculated values
+        extract($avatar->getValues());
+        $clipPathSVG = $avatar->getClipPathSVG();
 
         // Build navigation items
         $navItems = '';
@@ -134,15 +108,7 @@ class Response {
     <link rel="stylesheet" href="/style.css">
 </head>
 <body>
-    <svg width="0" height="0" style="position: absolute;">
-        <defs>
-            <clipPath id="portrait-clip">
-                <!-- Dynamically calculated from portrait settings -->
-                <rect x="0" y="0" width="{$photoWidth}" height="{$rectHeight}" />
-                <circle cx="{$radius}" cy="{$circleY}" r="{$radius}" />
-            </clipPath>
-        </defs>
-    </svg>
+    {$clipPathSVG}
 
     <div class="layout">
         <h1 class="site-name">{$siteTitle}</h1>

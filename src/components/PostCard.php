@@ -67,22 +67,22 @@ class PostCard {
                 }
             }
 
-            $editButton = $canEdit ? '<button class="btn btn--secondary" data-id="' . Security::escapeAttribute($post['id']) . '" data-type="' . Security::escapeAttribute($type) . '">' . __('ui.edit') . '</button>' : '';
-            $deleteButton = (Auth::isAdmin() || ($userId && $post['user_id'] == $userId)) ? '<button class="btn btn--danger" data-id="' . Security::escapeAttribute($post['id']) . '" data-type="' . Security::escapeAttribute($type) . '">' . __('ui.delete') . '</button>' : '';
+            $editButton = $canEdit ? '<button class="btn btn--secondary btn-edit" data-id="' . Security::escapeAttribute($post['id']) . '" data-type="' . Security::escapeAttribute($type) . '">' . __('ui.edit') . '</button>' : '';
+            $deleteButton = (Auth::isAdmin() || ($userId && $post['user_id'] == $userId)) ? '<button class="btn btn--danger btn-delete" data-id="' . Security::escapeAttribute($post['id']) . '" data-type="' . Security::escapeAttribute($type) . '">' . __('ui.delete') . '</button>' : '';
 
             // Reply button shows count
             $replyButton = '';
             if ($type === 'blurt') {
                 $replyCount = $post['reply_count'] ?? 0;
                 $replyText = $replyCount === 1 ? __('ui.reply_single') : __('ui.reply_plural', ['count' => $replyCount]);
-                $replyButton = '<button class="btn btn--secondary" data-id="' . Security::escapeAttribute($post['id']) . '">' . $replyText . '</button>';
+                $replyButton = '<button class="btn btn--secondary btn-reply" data-id="' . Security::escapeAttribute($post['id']) . '">' . $replyText . '</button>';
             }
 
             $pinButton = '';
 
             if (Auth::isAdmin() && $type === 'blurt') {
                 $pinLabel = ($post['is_pinned'] ?? false) ? __('ui.unpin') : __('ui.pin');
-                $pinButton = '<button class="btn btn--warning" data-id="' . Security::escapeAttribute($post['id']) . '">' . $pinLabel . '</button>';
+                $pinButton = '<button class="btn btn--warning btn-pin" data-id="' . Security::escapeAttribute($post['id']) . '">' . $pinLabel . '</button>';
             }
 
             $actionsHtml = '<div class="post-actions">' . $reactionHtml . $replyButton . $editButton . $deleteButton . $pinButton . '</div>';
@@ -197,13 +197,13 @@ HTML;
         if ($diff < 60) {
             return __('time.just_now');
         } elseif ($diff < 3600) {
-            $mins = floor($diff / 60);
+            $mins = (int) floor($diff / 60);
             return $mins === 1 ? __('time.minute_ago', ['count' => $mins]) : __('time.minutes_ago', ['count' => $mins]);
         } elseif ($diff < 86400) {
-            $hours = floor($diff / 3600);
+            $hours = (int) floor($diff / 3600);
             return $hours === 1 ? __('time.hour_ago', ['count' => $hours]) : __('time.hours_ago', ['count' => $hours]);
         } elseif ($diff < 604800) {
-            $days = floor($diff / 86400);
+            $days = (int) floor($diff / 86400);
             return $days === 1 ? __('time.day_ago', ['count' => $days]) : __('time.days_ago', ['count' => $days]);
         } else {
             return date('M j, Y', $time);
